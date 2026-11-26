@@ -78,7 +78,7 @@
             <span class="wb-pill-outline">NO API KEYS</span>
           </div>
           <p class="wb-subtitle">
-            100% Real-Time Prices from <strong>TradingView</strong> + Live <strong>ForexFactory</strong> (CPI • NFP • FOMC) &amp; <strong>Yahoo Finance</strong> News → <strong>Actionable Trading Advisories Based on Positive / Negative News Sentiment</strong>
+            100% Real-Time Prices from <strong>TradingView</strong> + Live <strong>ForexFactory</strong> (CPI • NFP • FOMC) &amp; <strong>Yahoo Finance</strong> News Wire → <strong>Real-Time Financial &amp; Macro News Updates for Every Asset</strong>
           </p>
         </div>
       </div>
@@ -190,7 +190,7 @@
           <span class="mini-big" id="macro-cpi-actual">2.6%</span>
           <span class="mini-sub">Fcst 2.6% • Core 3.3%</span>
         </div>
-        <div class="mini-foot">▲ Overall Positive (Cooling CPI) → <strong class="txt-buy">BUY Dips on Gold &amp; Tech</strong></div>
+        <div class="mini-foot">Headline CPI cools to 2.6% YoY; shelter costs moderate while core services stabilize.</div>
       </div>
 
       <div class="wb-bento-mini">
@@ -202,7 +202,7 @@
           <span class="mini-big" id="macro-nfp-actual">227K</span>
           <span class="mini-sub">Fcst 202K • Unemp 4.2%</span>
         </div>
-        <div class="mini-foot">▲ Overall Positive (Jobs Beat) → <strong class="txt-buy">BUY USDJPY &amp; ES=F</strong></div>
+        <div class="mini-foot">Non-Farm Payrolls add 227K positions as unemployment rate holds steady at 4.2%.</div>
       </div>
 
       <div class="wb-bento-mini">
@@ -214,43 +214,43 @@
           <span class="mini-big" id="macro-fed-actual">4.50%</span>
           <span class="mini-sub">-25 bps Easing Cycle</span>
         </div>
-        <div class="mini-foot">▲ Overall Positive (Rate Cuts) → <strong class="txt-buy">BUY BTCUSD &amp; NQ=F</strong></div>
+        <div class="mini-foot">Federal Reserve signals measured monetary easing trajectory across upcoming policy meetings.</div>
       </div>
 
       <div class="wb-bento-mini mini-highlight" onclick="loadTradingViewChart('OANDA:XAUUSD', 'XAUUSD — Gold Spot CFD')">
         <div class="mini-top">
           <span class="mini-tag">OANDA:XAUUSD • GOLD CFD</span>
-          <span class="wb-adv-pill adv-buy">▲ POSITIVE • BUY</span>
+          <span class="news-wire-live-badge"><span class="dot-green"></span> LIVE NEWS</span>
         </div>
         <div class="mini-value-row">
           <span class="mini-big" id="strip-price-XAUUSD" data-live-price="XAUUSD">$3,538.19</span>
           <span class="mini-delta delta-down" id="strip-delta-XAUUSD" data-live-chg="XAUUSD">-2.38%</span>
         </div>
-        <div class="mini-foot" id="strip-foot-XAUUSD">CPI Cooling → <strong class="txt-buy">BUY DIPS ($3,525-$3,542)</strong></div>
+        <div class="mini-foot" id="strip-foot-XAUUSD">Global central bank reserve accumulation anchors physical bullion demand.</div>
       </div>
 
       <div class="wb-bento-mini mini-highlight" onclick="loadTradingViewChart('BITSTAMP:BTCUSD', 'BTCUSD — Bitcoin Spot CFD')">
         <div class="mini-top">
           <span class="mini-tag">BITSTAMP:BTCUSD • CFD</span>
-          <span class="wb-adv-pill adv-buy">▲ POSITIVE • BUY</span>
+          <span class="news-wire-live-badge"><span class="dot-green"></span> LIVE NEWS</span>
         </div>
         <div class="mini-value-row">
           <span class="mini-big" id="strip-price-BTCUSD" data-live-price="BTCUSD">$56,111.90</span>
           <span class="mini-delta delta-down" id="strip-delta-BTCUSD" data-live-chg="BTCUSD">-4.57%</span>
         </div>
-        <div class="mini-foot" id="strip-foot-BTCUSD">Spot Inflows → <strong class="txt-buy">ACCUMULATE LONG ($55,600-$56,200)</strong></div>
+        <div class="mini-foot" id="strip-foot-BTCUSD">Regulated spot ETF inflows and corporate balance sheet allocations outpace issuance.</div>
       </div>
 
       <div class="wb-bento-mini mini-highlight" onclick="loadTradingViewChart('FX:USDJPY', 'USDJPY — FX Spot CFD')">
         <div class="mini-top">
           <span class="mini-tag">FX:USDJPY • FX CFD</span>
-          <span class="wb-adv-pill adv-buy">▲ POSITIVE • BUY</span>
+          <span class="news-wire-live-badge"><span class="dot-green"></span> LIVE NEWS</span>
         </div>
         <div class="mini-value-row">
           <span class="mini-big" id="strip-price-USDJPY" data-live-price="USDJPY">¥158.561</span>
           <span class="mini-delta delta-down" id="strip-delta-USDJPY" data-live-chg="USDJPY">-0.69%</span>
         </div>
-        <div class="mini-foot" id="strip-foot-USDJPY">NFP Jobs Beat → <strong class="txt-buy">BUY PAIR (CARRY 158.20-158.65)</strong></div>
+        <div class="mini-foot" id="strip-foot-USDJPY">US Treasury yield spread over Bank of Japan overnight rate sustains FX carry interest.</div>
       </div>
     </section>
 
@@ -305,9 +305,11 @@
           <div class="wb-desk-toolbar">
             <div class="wb-filter-group">
               <button class="wb-filter-btn active" onclick="filterSection('cfds', 'ALL', this)">All CFDs (14)</button>
-              <button class="wb-filter-btn" onclick="filterSection('cfds', 'BUY', this)">▲ Positive • Buy</button>
-              <button class="wb-filter-btn" onclick="filterSection('cfds', 'SELL', this)">▼ Negative • Sell</button>
-              <button class="wb-filter-btn" onclick="filterSection('cfds', 'HOLD', this)">◆ Balanced • Hold</button>
+              <button class="wb-filter-btn" onclick="filterSection('cfds', 'METALS', this)">Precious Metals</button>
+              <button class="wb-filter-btn" onclick="filterSection('cfds', 'CRYPTO', this)">Crypto</button>
+              <button class="wb-filter-btn" onclick="filterSection('cfds', 'FX', this)">FX Majors</button>
+              <button class="wb-filter-btn" onclick="filterSection('cfds', 'INDICES', this)">Indices</button>
+              <button class="wb-filter-btn" onclick="filterSection('cfds', 'ENERGY', this)">Energy</button>
             </div>
 
             <div class="wb-view-Readout">
@@ -336,8 +338,8 @@
                 <th>Live TradingView Price</th>
                 <th>24h Change</th>
                 <th>Day High / Low</th>
-                <th>News Sentiment &amp; Action Advisory</th>
-                <th>Driving Financial / Macro News Report</th>
+                <th>Latest Financial News Headline &amp; Catalyst</th>
+                <th>News Source</th>
                 <th>Chart</th>
               </tr>
             </thead>
@@ -358,18 +360,19 @@
               <span class="wb-index-badge">02</span>
               <span>DEDICATED OPTIONS SECTION • LIVE TRADINGVIEW EQUITY &amp; ETF QUOTES</span>
             </div>
-            <h2 class="wb-section-title">Options Trading Desk — Driven Solely by Earnings &amp; Macro News Reports</h2>
+            <h2 class="wb-section-title">Options Trading Desk — Real-Time Earnings &amp; Corporate News Updates</h2>
             <p class="wb-section-desc">
-              Live underlying stock prices pulled directly from <strong>TradingView (`NASDAQ` / `NYSE` / `AMEX`)</strong> with actionable options advisories based strictly on overall positive, negative, or neutral financial news reports.
+              Live underlying stock prices pulled directly from <strong>TradingView (`NASDAQ` / `NYSE` / `AMEX`)</strong> with real-time corporate earnings reports, guidance announcements, and market catalysts for each contract.
             </p>
           </div>
 
           <div class="wb-desk-toolbar">
             <div class="wb-filter-group">
               <button class="wb-filter-btn active" onclick="filterSection('options', 'ALL', this)">All Options (14)</button>
-              <button class="wb-filter-btn" onclick="filterSection('options', 'BUY', this)">▲ Positive • Buy Calls</button>
-              <button class="wb-filter-btn" onclick="filterSection('options', 'SELL', this)">▼ Negative • Buy Puts</button>
-              <button class="wb-filter-btn" onclick="filterSection('options', 'HOLD', this)">◆ Balanced • Neutral</button>
+              <button class="wb-filter-btn" onclick="filterSection('options', 'TECH', this)">Mega-Cap Tech</button>
+              <button class="wb-filter-btn" onclick="filterSection('options', 'SEMI', this)">Semiconductors</button>
+              <button class="wb-filter-btn" onclick="filterSection('options', 'ETFS', this)">Macro ETFs</button>
+              <button class="wb-filter-btn" onclick="filterSection('options', 'INDUSTRIALS', this)">Industrials &amp; Auto</button>
             </div>
 
             <div class="wb-view-Readout">
@@ -394,13 +397,14 @@
             <thead>
               <tr>
                 <th>Underlying (TradingView Ticker)</th>
+                <th>Company Name</th>
                 <th>Live TradingView Share Price</th>
                 <th>24h Move</th>
                 <th>Target Option Contract</th>
                 <th>Est. Option Premium</th>
                 <th>IV &amp; Delta</th>
-                <th>News Sentiment &amp; Action Advisory</th>
-                <th>Financial News Report Rationale</th>
+                <th>Corporate News Report &amp; Catalyst</th>
+                <th>News Source</th>
               </tr>
             </thead>
             <tbody id="options-table-body"></tbody>
@@ -422,16 +426,17 @@
             </div>
             <h2 class="wb-section-title">Futures Trading Desk — Index, Commodities, Treasury &amp; FX Futures</h2>
             <p class="wb-section-desc">
-              Live exchange futures prices pulled directly from <strong>TradingView (`CME_MINI`, `COMEX`, `NYMEX`, `CBOT`)</strong> paired with actionable advisories based on overall positive or negative macro news catalysts.
+              Live exchange futures prices pulled directly from <strong>TradingView (`CME_MINI`, `COMEX`, `NYMEX`, `CBOT`)</strong> paired with real-time supply, demand, and macro policy news updates for every contract.
             </p>
           </div>
 
           <div class="wb-desk-toolbar">
             <div class="wb-filter-group">
               <button class="wb-filter-btn active" onclick="filterSection('futures', 'ALL', this)">All Futures (14)</button>
-              <button class="wb-filter-btn" onclick="filterSection('futures', 'BUY', this)">▲ Positive • Buy</button>
-              <button class="wb-filter-btn" onclick="filterSection('futures', 'SELL', this)">▼ Negative • Sell</button>
-              <button class="wb-filter-btn" onclick="filterSection('futures', 'HOLD', this)">◆ Balanced • Hold</button>
+              <button class="wb-filter-btn" onclick="filterSection('futures', 'INDICES', this)">Equity Indices</button>
+              <button class="wb-filter-btn" onclick="filterSection('futures', 'METALS', this)">Metals &amp; Mining</button>
+              <button class="wb-filter-btn" onclick="filterSection('futures', 'ENERGY', this)">Energy</button>
+              <button class="wb-filter-btn" onclick="filterSection('futures', 'BONDS_FX', this)">Treasuries &amp; FX</button>
             </div>
 
             <div class="wb-view-Readout">
@@ -460,8 +465,8 @@
                 <th>Live TradingView Price</th>
                 <th>24h Change</th>
                 <th>Day High / Low</th>
-                <th>News Sentiment &amp; Action Advisory</th>
-                <th>Macro News Report Catalyst</th>
+                <th>Macro News Headline &amp; Flow Catalyst</th>
+                <th>News Source</th>
                 <th>Chart</th>
               </tr>
             </thead>
@@ -507,7 +512,7 @@
                   <th>Actual</th>
                   <th>Forecast</th>
                   <th>Prev</th>
-                  <th>News Sentiment &amp; Action Advisory</th>
+                  <th>Macro News Event &amp; Market Catalyst</th>
                 </tr>
               </thead>
               <tbody id="full-ff-calendar-tbody"></tbody>
@@ -523,9 +528,9 @@
                 <span>YAHOO FINANCE DIRECT RSS WIRE • NO API KEY</span>
                 <span class="live-wire-pill"><span class="dot-green"></span> <span id="yf-sync-time">Live Stream</span></span>
               </div>
-              <h2 class="wb-section-title">Live Earnings &amp; Market News Reports</h2>
+              <h2 class="wb-section-title">Live Earnings &amp; Market News Wire</h2>
               <p class="wb-section-desc">
-                Real-time headlines from Yahoo Finance evaluated by sentiment engine to provide explicit buy/sell trade directives with desk execution details.
+                Real-time headlines and breaking financial reports from Yahoo Finance and major market wires with detailed fundamental context and asset catalysts.
               </p>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
