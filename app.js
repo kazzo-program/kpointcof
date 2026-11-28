@@ -1,5 +1,5 @@
 /**
- * KPOINT COF // 2026 WHITE & BLACK MACRO NEWS TRADING TERMINAL
+ * KPOINT COF NEWS // 2026 WHITE & BLACK MACRO NEWS TRADING TERMINAL
  * 100% Real-Time Prices Pulled Directly from TradingView (https://scanner.tradingview.com/global/scan)
  * + Live Interactive TradingView Chart Widget + Official TradingView Ticker Tape
  * + Live ForexFactory (CPI, NFP, FOMC) & Yahoo Finance News — Zero API Keys Required

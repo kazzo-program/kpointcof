@@ -1,4 +1,4 @@
-# KPOINT COF // White & Black Macro News Trading Terminal (CFDs • Options • Futures)
+# KPOINT COF NEWS // White & Black Macro Financial News Terminal (CFDs • Options • Futures)
 
 > **2026 Stark White & Obsidian Black Terminal // Real-Time TradingView Scanner Feed + Live Interactive Chart // Dedicated Real-Time Financial & Macro News Updates for Every Asset // Direct Feeds from TradingView, Yahoo Finance & ForexFactory (Zero API Keys Required)**
 

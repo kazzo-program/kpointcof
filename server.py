@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KPOINT COF // 2026 WHITE & BLACK MACRO NEWS TRADING TERMINAL
+KPOINT COF NEWS // 2026 WHITE & BLACK MACRO NEWS TRADING TERMINAL
 Live TradingView Scanner API + ForexFactory + Yahoo Finance Backend Server (No API Keys)
 """
 
@@ -186,7 +186,7 @@ class KpointCofHandler(SimpleHTTPRequestHandler):
 def run_server():
     httpd = HTTPServer(("", PORT), KpointCofHandler)
     print("=" * 74)
-    print("  KPOINT COF // LIVE TRADINGVIEW + MACRO NEWS TERMINAL")
+    print("  KPOINT COF NEWS // LIVE TRADINGVIEW + MACRO NEWS TERMINAL")
     print(f"  Local URL: http://localhost:{PORT}")
     print("  Live Price Feed: https://scanner.tradingview.com/global/scan")
     print("=" * 74)

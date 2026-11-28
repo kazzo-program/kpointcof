@@ -1,7 +1,7 @@
 @echo off
-title KPOINT COF - Push to GitHub (kpointcof)
+title KPOINT COF NEWS - Push to GitHub (kpointcof)
 echo =========================================================================
-echo   KPOINT COF // WHITE ^& BLACK MACRO NEWS TERMINAL - GITHUB SYNC
+echo   KPOINT COF NEWS // WHITE ^& BLACK MACRO NEWS TERMINAL - GITHUB SYNC
 echo   Repository: https://github.com/kazzo-program/kpointcof
 echo =========================================================================
 echo.
