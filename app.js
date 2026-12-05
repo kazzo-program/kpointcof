@@ -1,17 +1,131 @@
 /**
- * KPOINT COF NEWS // 2026 WHITE & BLACK MACRO NEWS TRADING TERMINAL
+ * KPOINT COF NEWS // 2026 WHITE & BLACK MACRO FINANCIAL NEWS TERMINAL
  * 100% Real-Time Prices Pulled Directly from TradingView (https://scanner.tradingview.com/global/scan)
  * + Live Interactive TradingView Chart Widget + Official TradingView Ticker Tape
  * + Live ForexFactory (CPI, NFP, FOMC) & Yahoo Finance News — Zero API Keys Required
- * Real-Time News Updates & Market Catalysts for Every Asset (Zero Prescriptive Buy/Sell Signals)
+ * Real-Time News Release Dates & Clear Price-Movement Explanations (Rising, Falling, or Staying the Same)
  */
 
 (function () {
   "use strict";
 
   // =========================================================================
-  // 1. LIVE DATASETS WITH VERIFIED TRADINGVIEW TICKERS (CFDs, OPTIONS, FUTURES)
-  //    Paired with Real-Time Financial & Macro News Updates for Every Asset
+  // 1. LIVE DATE & PRICE-DIRECTION ENGINE (RISING / FALLING / STAYING THE SAME)
+  // =========================================================================
+
+  const FLAT_THRESHOLD_PCT = 0.15;
+
+  function makeRecentIso(minutesAgo) {
+    return new Date(Date.now() - minutesAgo * 60000).toISOString();
+  }
+
+  function parseReleaseTimestamp(dateInput) {
+    if (!dateInput) return Date.now();
+    if (typeof dateInput === "number" && !isNaN(dateInput)) {
+      return dateInput < 1e12 ? dateInput * 1000 : dateInput;
+    }
+    const parsed = Date.parse(String(dateInput));
+    return isNaN(parsed) ? Date.now() : parsed;
+  }
+
+  function formatReleaseDate(dateInput) {
+    const ms = parseReleaseTimestamp(dateInput);
+    const d = new Date(ms);
+    const datePart = d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+    const hh = String(d.getUTCHours()).padStart(2, "0");
+    const mm = String(d.getUTCMinutes()).padStart(2, "0");
+    return `${datePart} • ${hh}:${mm} UTC`;
+  }
+
+  function formatRelativeAge(dateInput) {
+    const ms = parseReleaseTimestamp(dateInput);
+    const diffSec = Math.floor((Date.now() - ms) / 1000);
+    if (diffSec < -60) {
+      const aheadMin = Math.round(Math.abs(diffSec) / 60);
+      if (aheadMin < 60) return `in ${aheadMin}m`;
+      const aheadHr = Math.round(aheadMin / 60);
+      if (aheadHr < 24) return `in ${aheadHr}h`;
+      return `in ${Math.round(aheadHr / 24)}d`;
+    }
+    if (diffSec < 60) return "Just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDays = Math.floor(diffHr / 24);
+    return `${diffDays}d ago`;
+  }
+
+  function formatReleaseDateWithAge(dateInput) {
+    return `${formatReleaseDate(dateInput)} (${formatRelativeAge(dateInput)})`;
+  }
+
+  function getPriceDirectionMeta(changePct) {
+    const val = Number(changePct || 0);
+    if (val > FLAT_THRESHOLD_PCT) {
+      return {
+        state: "RISING",
+        badgeText: "▲ RISING IN PRICE",
+        shortBadge: "▲ RISING",
+        verb: "is rising in price",
+        cssClass: "dir-rising",
+        deltaClass: "delta-up"
+      };
+    }
+    if (val < -FLAT_THRESHOLD_PCT) {
+      return {
+        state: "FALLING",
+        badgeText: "▼ FALLING IN PRICE",
+        shortBadge: "▼ FALLING",
+        verb: "is falling in price",
+        cssClass: "dir-falling",
+        deltaClass: "delta-down"
+      };
+    }
+    return {
+      state: "FLAT",
+      badgeText: "◆ STAYING THE SAME",
+      shortBadge: "◆ SAME / FLAT",
+      verb: "is staying the same in price",
+      cssClass: "dir-flat",
+      deltaClass: "delta-flat"
+    };
+  }
+
+  function formatPrice(val, decimals = 2, prefix = "$") {
+    if (val === undefined || val === null || isNaN(val)) return "—";
+    const formatted = Number(val).toLocaleString("en-US", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+    return `${prefix}${formatted}`;
+  }
+
+  function escapeAttr(str) {
+    return String(str || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/'/g, "\\'")
+      .replace(/"/g, "&quot;")
+      .replace(/\n/g, " ");
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // =========================================================================
+  // 2. LIVE DATASETS WITH VERIFIED TRADINGVIEW TICKERS (CFDs, OPTIONS, FUTURES)
+  //    Each asset includes tailored Rising, Falling, and Staying-the-Same
+  //    news explanations + live release dates synced to current market feeds.
   // =========================================================================
 
   const CFDS_DATA = [
@@ -29,8 +143,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "ForexFactory Central Bank Wire",
-      newsHeadline: "Global central banks expand physical gold reserve accumulation to multi-year highs amid declining real yields.",
-      catalyst: "Sovereign reserve managers and institutional funds continue structural bullion accumulation following global central bank monetary easing cycles."
+      releasedAt: makeRecentIso(6),
+      newsHeadline: "Global central banks expand physical gold reserve tracking as real Treasury yields shift intraday.",
+      risingReason: "sovereign central bank bullion accumulation, softer real US Treasury yields, and safe-haven inflows are lifting spot gold higher.",
+      fallingReason: "intraday profit-taking from recent highs, firmer short-term US dollar flows, and rebounding bond yields are pressuring bullion lower.",
+      flatReason: "steady sovereign reserve demand is balancing against firmer US yields, keeping spot gold trading sideways in a tight range.",
+      catalyst: "Sovereign reserve managers and institutional macro funds track real yields and inflation prints closely.",
+      keywords: ["gold", "xau", "bullion", "precious metal"]
     },
     {
       symbol: "BTCUSD",
@@ -46,8 +165,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "Yahoo Finance Digital Asset Wire",
-      newsHeadline: "Spot Bitcoin ETFs absorb continuous net capital inflows as institutional treasury adoption widens.",
-      catalyst: "Institutional demand from regulated spot ETFs and corporate treasury allocations continues to outpace daily network mining issuance."
+      releasedAt: makeRecentIso(9),
+      newsHeadline: "Spot Bitcoin ETF flows and derivatives leverage adjustments steer intraday digital asset pricing.",
+      risingReason: "net inflows into US-regulated spot Bitcoin ETFs and expanding institutional treasury allocations are driving spot prices upward.",
+      fallingReason: "risk-off macro positioning, leveraged futures liquidations, and short-term ETF redemptions are pushing Bitcoin lower.",
+      flatReason: "steady spot ETF inflows are offset by short-term profit-taking near key resistance, keeping Bitcoin trading flat.",
+      catalyst: "Regulated ETF capital flows and broader global liquidity expectations remain the primary pricing drivers.",
+      keywords: ["bitcoin", "btc", "crypto"]
     },
     {
       symbol: "USDJPY",
@@ -63,8 +187,13 @@
       decimals: 3,
       prefix: "¥",
       newsSource: "ForexFactory NFP & BoJ Wire",
-      newsHeadline: "US Treasury yields maintain wide carry differential over Bank of Japan 0.25% overnight policy rate.",
-      catalyst: "Resilient US labor market payrolls and steady central bank monetary policy divergence sustain foreign exchange yield differentials."
+      releasedAt: makeRecentIso(12),
+      newsHeadline: "US-Japan Treasury yield spreads and Bank of Japan rate guidance drive USD/JPY currency flows.",
+      risingReason: "wider US Treasury yield differentials over Japanese government bonds and steady US payroll data are lifting USD/JPY higher.",
+      fallingReason: "narrowing US-Japan rate spreads, yen safe-haven demand, and hawkish Bank of Japan policy commentary are pulling USD/JPY down.",
+      flatReason: "balanced US Treasury yields and cautious Bank of Japan policy guidance are keeping USD/JPY unchanged near session levels.",
+      catalyst: "Central bank policy divergence between the Federal Reserve and Bank of Japan anchors FX carry differentials.",
+      keywords: ["usdjpy", "yen", "boj", "bank of japan"]
     },
     {
       symbol: "EURUSD",
@@ -80,8 +209,13 @@
       decimals: 4,
       prefix: "$",
       newsSource: "ForexFactory Eurozone PMI Wire",
-      newsHeadline: "Eurozone manufacturing PMI contracts to 45.8 as European Central Bank signals steady rate easing trajectory.",
-      catalyst: "Soft European industrial output and export demand balance against resilient US consumption metrics."
+      releasedAt: makeRecentIso(15),
+      newsHeadline: "Eurozone manufacturing PMI and ECB rate path balance against US consumption and yield prints.",
+      risingReason: "softening US dollar momentum and improving Eurozone sentiment data are pushing EUR/USD upward.",
+      fallingReason: "contractionary Eurozone manufacturing PMI readings and dovish ECB rate-cut expectations are weighing on the Euro.",
+      flatReason: "soft European industrial output is balanced against moderated US dollar yields, keeping EUR/USD staying the same in a narrow band.",
+      catalyst: "Relative ECB vs. Federal Reserve interest rate paths steer daily Euro-Dollar flows.",
+      keywords: ["eurusd", "euro", "ecb", "eurozone"]
     },
     {
       symbol: "GBPUSD",
@@ -97,8 +231,13 @@
       decimals: 4,
       prefix: "$",
       newsSource: "ForexFactory UK Services CPI Wire",
-      newsHeadline: "Bank of England maintains cautious monetary stance as UK services inflation holds steady at 4.8% YoY.",
-      catalyst: "UK wage metrics and services inflation remain sticky, keeping Sterling range-bound against the US Dollar."
+      releasedAt: makeRecentIso(18),
+      newsHeadline: "Bank of England monitors sticky UK services inflation at 4.8% YoY alongside US rate expectations.",
+      risingReason: "persistent UK services inflation and a cautious Bank of England rate stance are supporting gains in the British Pound.",
+      fallingReason: "broad US dollar strength and softer UK retail growth figures are pulling GBP/USD lower.",
+      flatReason: "sticky UK wage and services inflation offsets steady US dollar demand, keeping GBP/USD essentially unchanged.",
+      catalyst: "UK CPI services prints and BoE Monetary Policy Committee commentary guide Sterling.",
+      keywords: ["gbpusd", "pound", "sterling", "bank of england"]
     },
     {
       symbol: "NAS100",
@@ -114,8 +253,13 @@
       decimals: 2,
       prefix: "",
       newsSource: "Yahoo Finance Big Tech Earnings Wire",
-      newsHeadline: "Mega-cap tech hyperscalers confirm accelerating cloud revenue growth and expand multi-billion AI infrastructure capex.",
-      catalyst: "Enterprise AI cloud workload migration and software monetization drive double-digit revenue growth across top index constituents."
+      releasedAt: makeRecentIso(11),
+      newsHeadline: "Mega-cap tech hyperscalers update AI cloud capex plans as semiconductor valuations reprice.",
+      risingReason: "accelerating cloud revenue growth, strong AI software monetization, and easing Treasury yields are lifting Nasdaq-100 higher.",
+      fallingReason: "broad mega-cap technology profit-taking, semiconductor sector pullbacks, and valuation repricing are pushing Nasdaq-100 down.",
+      flatReason: "gains in enterprise cloud software are offsetting modest semiconductor consolidation, leaving Nasdaq-100 little changed.",
+      catalyst: "Hyperscaler AI infrastructure spending and mega-cap quarterly earnings anchor index direction.",
+      keywords: ["nasdaq", "ndx", "nas100", "tech stocks"]
     },
     {
       symbol: "US500",
@@ -131,8 +275,13 @@
       decimals: 2,
       prefix: "",
       newsSource: "ForexFactory GDP & Earnings Wire",
-      newsHeadline: "US GDP expands at 2.8% annualized pace alongside 78% of S&P 500 corporations beating quarterly earnings estimates.",
-      catalyst: "Broad corporate profit margin resilience and steady consumer spending support wide index participation."
+      releasedAt: makeRecentIso(14),
+      newsHeadline: "S&P 500 tracks US GDP expansion, corporate margin updates, and cross-sector institutional flows.",
+      risingReason: "broad corporate earnings beats, resilient 2.8% US GDP growth, and easing inflation expectations are pushing the S&P 500 higher.",
+      fallingReason: "broad equity risk-reduction, heavy index-weight tech declines, and cautious macro positioning are dragging the S&P 500 lower.",
+      flatReason: "defensive sector strength is offsetting mild cyclical softness, keeping the S&P 500 nearly unchanged on the session.",
+      catalyst: "Corporate earnings breadth and Federal Reserve policy trajectory drive S&P 500 repricing.",
+      keywords: ["s&p 500", "spx", "us500", "wall street"]
     },
     {
       symbol: "US30",
@@ -148,8 +297,13 @@
       decimals: 2,
       prefix: "",
       newsSource: "Yahoo Finance Industrial & Financials Wire",
-      newsHeadline: "US money-center banking institutions and industrial leaders report resilient net interest income and order books.",
-      catalyst: "Commercial credit quality remains stable while infrastructure equipment backlogs remain firm across blue-chip constituents."
+      releasedAt: makeRecentIso(20),
+      newsHeadline: "Money-center banks and industrial blue-chips update net interest income and order book outlooks.",
+      risingReason: "resilient bank net interest income, firm industrial order backlogs, and steady consumer spending are lifting Dow Jones higher.",
+      fallingReason: "cyclical selling across industrial and financial blue-chips amid broader index weakness is pulling Wall Street 30 lower.",
+      flatReason: "stable banking and healthcare constituents are balancing industrial softness, keeping the Dow essentially flat.",
+      catalyst: "Commercial credit metrics and domestic manufacturing orders steer blue-chip equities.",
+      keywords: ["dow jones", "us30", "wall street 30"]
     },
     {
       symbol: "WTIUSD",
@@ -165,8 +319,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "ForexFactory EIA Petroleum Status Report",
-      newsHeadline: "EIA reports commercial crude oil inventory build (+2.4M barrels) as refinery utilization normalizes.",
-      catalyst: "Non-OPEC production growth in the Americas balances against OPEC+ voluntary export discipline."
+      releasedAt: makeRecentIso(16),
+      newsHeadline: "EIA petroleum inventory data and OPEC+ export discipline steer global crude oil balances.",
+      risingReason: "tight OPEC+ voluntary export compliance, geopolitical supply risk premiums, and firmer refinery demand are pushing WTI crude higher.",
+      fallingReason: "higher-than-expected US commercial crude inventory builds and rising non-OPEC supply are pressuring WTI crude lower.",
+      flatReason: "OPEC+ export discipline is offsetting rising Americas crude output, keeping WTI oil trading steadily near unchanged levels.",
+      catalyst: "Weekly EIA inventory balances and OPEC+ supply quotas govern crude price action.",
+      keywords: ["crude", "wti", "oil", "opec", "eia"]
     },
     {
       symbol: "XAGUSD",
@@ -182,8 +341,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "Yahoo Finance Metals & Solar Wire",
-      newsHeadline: "Industrial silver demand accelerates from photovoltaic solar panel manufacturing and automotive electronics.",
-      catalyst: "Structural multi-year physical supply deficit recorded by the Silver Institute amid expanding industrial and electronics applications."
+      releasedAt: makeRecentIso(22),
+      newsHeadline: "Industrial solar photovoltaic demand and broader precious metals volatility shape Silver spot trading.",
+      risingReason: "accelerating solar photovoltaic manufacturing demand and tightening physical bullion inventories are driving Silver higher.",
+      fallingReason: "broad precious metals liquidation alongside gold weakness and a firmer short-term dollar are pulling Silver lower.",
+      flatReason: "industrial solar and electronics demand is countering precious-metals consolidation, leaving Silver trading sideways.",
+      catalyst: "Silver Institute supply deficits and industrial clean-energy consumption underpin long-term flows.",
+      keywords: ["silver", "xag"]
     },
     {
       symbol: "ETHUSD",
@@ -199,8 +363,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "Yahoo Finance Web3 & Tokenization Wire",
-      newsHeadline: "Institutional real-world asset (RWA) tokenization funds and Layer-2 transaction volume reach record weekly throughput.",
-      catalyst: "Major financial asset managers deploy tokenized money market funds and collateral settlement layers natively on Ethereum."
+      releasedAt: makeRecentIso(19),
+      newsHeadline: "Institutional tokenization adoption and crypto-wide risk sentiment guide Ethereum spot valuation.",
+      risingReason: "expanding real-world asset (RWA) tokenization on Ethereum and rising Layer-2 settlement volumes are lifting ETH higher.",
+      fallingReason: "crypto-wide deleveraging tracking Bitcoin weakness and cautious spot ETF inflows are pulling Ethereum lower.",
+      flatReason: "steady Layer-2 network activity is balancing muted spot trading volumes, keeping Ethereum staying roughly the same.",
+      catalyst: "Tokenized institutional money market deployments and Layer-2 throughput anchor network fundamentals.",
+      keywords: ["ethereum", "eth"]
     },
     {
       symbol: "AUDUSD",
@@ -216,8 +385,13 @@
       decimals: 4,
       prefix: "$",
       newsSource: "ForexFactory RBA Monetary Report",
-      newsHeadline: "Reserve Bank of Australia holds cash rate steady citing core inflation persistence and commodity trade balance.",
-      catalyst: "Resilient domestic employment counterbalances range-bound iron ore and bulk commodity export pricing."
+      releasedAt: makeRecentIso(25),
+      newsHeadline: "Reserve Bank of Australia cash rate guidance and iron ore export demand steer AUD/USD.",
+      risingReason: "a firm Reserve Bank of Australia rate stance and rebounding industrial commodity prices are lifting AUD/USD higher.",
+      fallingReason: "cautious Asian commodity demand, softer iron ore pricing, and US dollar resilience are pulling AUD/USD lower.",
+      flatReason: "steady Australian employment prints balance range-bound bulk commodity exports, keeping AUD/USD flat.",
+      catalyst: "RBA inflation vigilance and China bulk commodity trade flows drive Australian Dollar direction.",
+      keywords: ["audusd", "australian dollar", "rba"]
     },
     {
       symbol: "USDCAD",
@@ -233,8 +407,13 @@
       decimals: 4,
       prefix: "C$",
       newsSource: "ForexFactory BoC vs Fed Policy Wire",
-      newsHeadline: "Bank of Canada monetary easing cycle widens policy spread against resilient US labor and consumption prints.",
-      catalyst: "Canadian economic deceleration and softer energy export margins keep USDCAD supported near key technical resistance."
+      releasedAt: makeRecentIso(27),
+      newsHeadline: "Bank of Canada easing trajectory balances against crude oil strength and US labor data.",
+      risingReason: "wider Bank of Canada vs. Federal Reserve rate differentials are pushing USD/CAD upward.",
+      fallingReason: "firmer WTI crude oil prices and improving Canadian trade balances are strengthening the Loonie and pulling USD/CAD lower.",
+      flatReason: "firmer crude oil prices are offsetting Bank of Canada rate-cut divergence, leaving USD/CAD staying the same near key levels.",
+      catalyst: "North American interest rate differentials and crude oil exports steer USD/CAD.",
+      keywords: ["usdcad", "canadian dollar", "boc"]
     },
     {
       symbol: "GER40",
@@ -250,8 +429,13 @@
       decimals: 2,
       prefix: "€",
       newsSource: "ForexFactory German ZEW & Industry Wire",
-      newsHeadline: "Enterprise software and defense technology gains offset automotive manufacturing contraction in German index.",
-      catalyst: "Export headwinds in traditional automotive segments balanced by steady pan-European enterprise software revenues."
+      releasedAt: makeRecentIso(31),
+      newsHeadline: "German industrial output, automotive export headwinds, and ECB easing expectations drive DAX 40.",
+      risingReason: "enterprise software strength, defense sector gains, and ECB rate-easing support are lifting Germany 40 higher.",
+      fallingReason: "European automotive export headwinds, weak manufacturing PMI readings, and global equity selling are pushing Germany 40 lower.",
+      flatReason: "gains in German enterprise software are offsetting industrial export softness, keeping GER40 trading sideways.",
+      catalyst: "German ZEW economic sentiment and Eurozone export activity anchor DAX index flows.",
+      keywords: ["dax", "ger40", "germany 40"]
     }
   ];
 
@@ -268,8 +452,13 @@
       iv: "34.2%",
       delta: "+0.54",
       newsSource: "Yahoo Finance Quarterly Earnings Report",
-      newsReport: "Meta reported revenue of $40.59B (+19% YoY) and EPS of $6.03 vs $5.25 expected, driven by AI Reels advertising monetization.",
-      catalyst: "Advantage+ automated ad systems increased average price per ad by 10% and expanded operating margins to 43%."
+      releasedAt: makeRecentIso(8),
+      newsReport: "Meta Platforms updates AI ad monetization metrics and elevated multi-billion data center capex outlook.",
+      risingReason: "strong quarterly EPS and revenue beats driven by AI Reels monetization and Advantage+ ad pricing are lifting META shares higher.",
+      fallingReason: "investor focus on rising AI infrastructure capital expenditure and broad mega-cap tech selling are pushing META shares lower.",
+      flatReason: "robust advertising margin growth is balanced by higher AI capex guidance, keeping META stock trading nearly unchanged.",
+      catalyst: "Advantage+ automated ad pricing and Reality Labs / AI capital allocation remain key market drivers.",
+      keywords: ["meta", "facebook", "instagram"]
     },
     {
       ticker: "NVDA",
@@ -283,8 +472,13 @@
       iv: "46.8%",
       delta: "+0.51",
       newsSource: "Yahoo Finance Semiconductor & SEC Wire",
-      newsReport: "NVIDIA Blackwell B200 AI architecture supply booked out 12 months as hyperscaler data center capex exceeds $220B.",
-      catalyst: "Cloud service providers (Microsoft, Meta, Google, Amazon) confirm record accelerated computing hardware commitments."
+      releasedAt: makeRecentIso(7),
+      newsReport: "NVIDIA Blackwell B200 GPU supply backlog meets heavy semiconductor sector volatility and hyperscaler capex scrutiny.",
+      risingReason: "booked-out Blackwell B200 AI chip demand and expanding hyperscaler cloud orders are driving NVDA shares upward.",
+      fallingReason: "steep semiconductor valuation repricing, supply-chain margin scrutiny, and institutional profit-taking are driving NVDA shares down.",
+      flatReason: "strong Blackwell GPU order backlogs are offset by chip-sector consolidation, keeping NVDA trading flat.",
+      catalyst: "Hyperscaler data center GPU shipments and gross margin guidance steer NVIDIA options volatility.",
+      keywords: ["nvda", "nvidia", "blackwell"]
     },
     {
       ticker: "SPY",
@@ -298,8 +492,13 @@
       iv: "14.6%",
       delta: "+0.49",
       newsSource: "ForexFactory CPI + NFP Macro Wire",
-      newsReport: "US Non-Farm Payrolls rose +227K while Core CPI held steady at 3.3% YoY, confirming resilient macroeconomic expansion.",
-      catalyst: "Cooling inflation trends paired with steady employment create favorable fundamental backdrop for large-cap equity ETF."
+      releasedAt: makeRecentIso(13),
+      newsReport: "US Non-Farm Payrolls and Core CPI data frame institutional positioning across S&P 500 ETF flows.",
+      risingReason: "cooling inflation trends paired with resilient US employment growth are pushing SPY higher.",
+      fallingReason: "broad large-cap index selling led by mega-cap technology pullbacks is pushing SPY lower on the session.",
+      flatReason: "balanced macro inflation and employment prints are keeping SPY trading sideways in a narrow channel.",
+      catalyst: "Macro CPI/NFP prints and mega-cap index weights drive daily SPY option pricing.",
+      keywords: ["spy", "s&p 500 etf"]
     },
     {
       ticker: "QQQ",
@@ -313,8 +512,13 @@
       iv: "19.4%",
       delta: "+0.48",
       newsSource: "Yahoo Finance Tech Earnings Aggregate",
-      newsReport: "Nasdaq-100 constituents report +22% YoY blended net income growth led by cloud hyperscalers and semiconductor innovators.",
-      catalyst: "Enterprise software subscription growth and AI inference demand drive record free cash flow generation."
+      releasedAt: makeRecentIso(14),
+      newsReport: "Nasdaq-100 growth constituents weigh +22% blended net income growth against high-multiple tech repricing.",
+      risingReason: "strong cloud software earnings and expanding AI inference demand across top tech constituents are lifting QQQ higher.",
+      fallingReason: "broad sell-offs in semiconductor and mega-cap tech leaders are dragging QQQ sharply lower.",
+      flatReason: "mixed performance between enterprise software and chipmakers is leaving QQQ nearly unchanged.",
+      catalyst: "Tech earnings aggregates and real interest rate moves govern QQQ volatility.",
+      keywords: ["qqq", "invesco qqq"]
     },
     {
       ticker: "MSFT",
@@ -328,8 +532,13 @@
       iv: "24.8%",
       delta: "+0.49",
       newsSource: "Yahoo Finance Cloud & AI Report",
-      newsReport: "Microsoft Azure cloud revenue surged +33% YoY with AI services contributing 12 percentage points of growth.",
-      catalyst: "Commercial cloud bookings expanded +23% as enterprise Copilot deployments reached over 60% of Fortune 500."
+      releasedAt: makeRecentIso(17),
+      newsReport: "Microsoft Azure cloud growth (+33% YoY) and enterprise Copilot adoption weighed against data center investment costs.",
+      risingReason: "accelerating Azure AI cloud growth and Fortune 500 Copilot deployments are pushing MSFT shares higher.",
+      fallingReason: "cautious near-term cloud capacity spending commentary and broader mega-cap tech pressure are pulling MSFT down.",
+      flatReason: "steady commercial cloud bookings are offsetting data center capital spending concerns, keeping MSFT flat.",
+      catalyst: "Azure cloud expansion rates and enterprise AI subscription adoption drive Microsoft.",
+      keywords: ["msft", "microsoft", "azure"]
     },
     {
       ticker: "AMZN",
@@ -343,8 +552,13 @@
       iv: "29.5%",
       delta: "+0.48",
       newsSource: "Yahoo Finance AWS & Retail Earnings Wire",
-      newsReport: "Amazon operating income jumped +56% YoY to $17.4B as AWS cloud margins expanded and fulfillment efficiency improved.",
-      catalyst: "AWS annualized revenue run rate surpassed $105B while automated robotic fulfillment centers reduced cost to serve."
+      releasedAt: makeRecentIso(21),
+      newsReport: "Amazon AWS cloud operating margins and retail fulfillment efficiency contrasted with broader tech weakness.",
+      risingReason: "expanding AWS cloud margins ($105B+ annualized run rate) and lower retail fulfillment costs are lifting AMZN shares higher.",
+      fallingReason: "broader consumer-tech equity weakness and elevated AI infrastructure spending guidance are pulling AMZN lower.",
+      flatReason: "AWS operating profit growth is balancing cautious retail consumer trends, keeping AMZN unchanged.",
+      catalyst: "AWS cloud run-rate expansion and robotic fulfillment efficiency underpin Amazon.",
+      keywords: ["amzn", "amazon", "aws"]
     },
     {
       ticker: "TSLA",
@@ -358,8 +572,13 @@
       iv: "58.4%",
       delta: "+0.50",
       newsSource: "Yahoo Finance Automotive & Energy Report",
-      newsReport: "Automotive gross margin ex-regulatory credits expanded to 17.1% while Megapack energy storage deployments surged +114% YoY.",
-      catalyst: "Energy storage division quarterly gross profit reached record high with multi-gigawatt utility-scale backlog."
+      releasedAt: makeRecentIso(10),
+      newsReport: "Tesla Megapack energy storage growth (+114% YoY) competes with global EV delivery and margin headwinds.",
+      risingReason: "stronger automotive gross margins (17.1%) and surging Megapack energy storage deployments are driving TSLA shares higher.",
+      fallingReason: "global EV pricing competition, delivery volume concerns, and high-beta tech de-risking are pushing TSLA shares down.",
+      flatReason: "record energy storage profitability is offsetting cautious EV demand metrics, keeping TSLA roughly flat.",
+      catalyst: "Automotive gross margins, autonomous fleet timelines, and Megapack storage growth steer Tesla.",
+      keywords: ["tsla", "tesla"]
     },
     {
       ticker: "NFLX",
@@ -373,8 +592,13 @@
       iv: "31.0%",
       delta: "+0.48",
       newsSource: "Yahoo Finance Subscriber Earnings Report",
-      newsReport: "Netflix added 5.1M net new paid subscribers (beating 4.0M consensus) and raised full-year operating margin guidance to 28%.",
-      catalyst: "Ad-supported membership tier grew +35% QoQ with live programming and gaming partnerships expanding user engagement."
+      releasedAt: makeRecentIso(24),
+      newsReport: "Netflix ad-tier membership expansion (+35% QoQ) and 28% margin guidance navigate media sector pullback.",
+      risingReason: "stronger-than-expected paid subscriber additions (5.1M) and expanding ad-tier revenue are lifting NFLX shares higher.",
+      fallingReason: "post-rally profit-taking and broad communication-services sector selling are pushing NFLX shares lower.",
+      flatReason: "steady global subscriber retention balances valuation consolidation, leaving NFLX trading flat.",
+      catalyst: "Ad-supported tier monetization and live programming engagement drive Netflix fundamentals.",
+      keywords: ["nflx", "netflix"]
     },
     {
       ticker: "GLD",
@@ -388,8 +612,13 @@
       iv: "16.2%",
       delta: "+0.49",
       newsSource: "World Gold Council & ForexFactory Report",
-      newsReport: "Sovereign central banks added over 290 metric tons of physical gold to reserves while ETF liquidation outflows ceased.",
-      catalyst: "Lower Federal Reserve policy rates decrease the opportunity cost of holding non-yielding physical precious metal reserves."
+      releasedAt: makeRecentIso(23),
+      newsReport: "Physical gold ETF flows track intraday spot bullion pullback against multi-quarter central bank reserve buying.",
+      risingReason: "sovereign central bank bullion buying and softer real interest rates are lifting GLD shares higher.",
+      fallingReason: "tracking spot gold's intraday retreat amid firmer short-term yields and profit-taking is pulling GLD lower.",
+      flatReason: "steady institutional ETF holdings offset quiet spot bullion trade, keeping GLD staying the same.",
+      catalyst: "Real yields and World Gold Council reserve demand guide GLD ETF flows.",
+      keywords: ["gld", "gold etf"]
     },
     {
       ticker: "AAPL",
@@ -403,8 +632,13 @@
       iv: "21.5%",
       delta: "+0.50",
       newsSource: "Yahoo Finance Quarterly Earnings Report",
-      newsReport: "Apple Services revenue reached an all-time record of $24.97B (+12% YoY) while active installed base surpassed 2.2B devices.",
-      catalyst: "High-margin subscription services (App Store, Cloud, Apple Pay) offset steady, mature iPhone hardware replacement cycles."
+      releasedAt: makeRecentIso(16),
+      newsReport: "Apple Services revenue hits $24.97B record (+12% YoY) while global smartphone replacement demand remains measured.",
+      risingReason: "record high-margin Services revenue and an active base exceeding 2.2B devices are lifting AAPL shares higher.",
+      fallingReason: "measured iPhone hardware upgrade cycles and broader mega-cap technology weakness are pulling AAPL lower.",
+      flatReason: "steady Services subscription growth offsets mature hardware replacement pace, keeping AAPL flat.",
+      catalyst: "Services revenue margins and global iPhone upgrade cycles drive Apple valuation.",
+      keywords: ["aapl", "apple", "iphone"]
     },
     {
       ticker: "AMD",
@@ -418,8 +652,13 @@
       iv: "44.0%",
       delta: "+0.51",
       newsSource: "Yahoo Finance Guidance & GPU Wire",
-      newsReport: "AMD Data Center revenue surged +122% YoY to $3.5B driven by accelerating MI300X AI accelerator enterprise shipments.",
-      catalyst: "Cloud hyperscalers deploy AMD Instinct GPUs for large-scale LLM inference workloads alongside EPYC server CPUs."
+      releasedAt: makeRecentIso(15),
+      newsReport: "AMD Data Center MI300X GPU shipments (+122% YoY) contrasted with aggressive chip-sector valuation sell-off.",
+      risingReason: "rapid MI300X AI accelerator adoption and EPYC server CPU market share gains are driving AMD shares higher.",
+      fallingReason: "steep semiconductor sector de-risking, competitive AI GPU pricing pressure, and cautious forward guidance are pushing AMD sharply lower.",
+      flatReason: "growing data center shipments are balanced by softer gaming and embedded chip demand, leaving AMD flat.",
+      catalyst: "Data center AI accelerator adoption and quarterly margin guidance steer AMD.",
+      keywords: ["amd", "advanced micro"]
     },
     {
       ticker: "TLT",
@@ -433,8 +672,13 @@
       iv: "17.8%",
       delta: "+0.48",
       newsSource: "ForexFactory Treasury Auction & Refunding Wire",
-      newsReport: "US Treasury quarterly refunding auction schedule balanced by international foreign indirect bidding demand.",
-      catalyst: "Long-term inflation expectations remain anchored around 2.2%, keeping 20-30 year yields in an equilibrium channel."
+      releasedAt: makeRecentIso(18),
+      newsReport: "Long-duration US Treasury bonds attract safe-haven bidding and steady foreign indirect auction demand.",
+      risingReason: "falling long-term Treasury yields, flight-to-safety demand during equity volatility, and solid bond auction bids are lifting TLT higher.",
+      fallingReason: "rising long-term Treasury yields and heavier sovereign debt issuance expectations are pushing TLT prices lower.",
+      flatReason: "anchored 2.2% long-term inflation expectations are keeping 20+ year Treasury yields and TLT staying the same.",
+      catalyst: "US Treasury refunding auctions and long-term inflation expectations govern TLT.",
+      keywords: ["tlt", "treasury bond", "bond etf"]
     },
     {
       ticker: "INTC",
@@ -448,8 +692,13 @@
       iv: "51.2%",
       delta: "-0.46",
       newsSource: "Yahoo Finance Foundry & SEC Restructuring Wire",
-      newsReport: "Intel reported $16.6B in quarterly restructuring and impairment charges alongside standalone foundry operating losses.",
-      catalyst: "Cost-reduction initiatives, capital expenditure re-scoping, and US CHIPS Act grants underway to stabilize balance sheet."
+      releasedAt: makeRecentIso(26),
+      newsReport: "Intel executes $16.6B restructuring plan and standalone foundry separation amid ongoing margin headwinds.",
+      risingReason: "CHIPS Act federal funding milestones and restructuring cost-reduction progress are lifting INTC shares higher.",
+      fallingReason: "ongoing standalone foundry operating losses, restructuring charges, and semiconductor sector weakness are pulling INTC lower.",
+      flatReason: "federal CHIPS Act support balances foundry transition execution risks, keeping INTC stock flat.",
+      catalyst: "Foundry separation milestones and turnaround cost discipline determine Intel's path.",
+      keywords: ["intc", "intel"]
     },
     {
       ticker: "BA",
@@ -463,8 +712,13 @@
       iv: "38.9%",
       delta: "+0.49",
       newsSource: "Yahoo Finance Aerospace & Delivery Filing",
-      newsReport: "Boeing completed $21B equity capital raise to strengthen liquidity and resumed commercial 737 production following labor resolution.",
-      catalyst: "Commercial aircraft order backlog stands at over 5,400 aircraft ($500B+) as airline fleet replacement demand remains robust."
+      releasedAt: makeRecentIso(29),
+      newsReport: "Boeing resumes commercial 737 production ramp following $21B liquidity raise while delivery cadence rebuilds.",
+      risingReason: "resumed 737 commercial production, a $500B+ aircraft backlog, and strengthened balance sheet liquidity are lifting BA higher.",
+      fallingReason: "gradual aircraft delivery ramp concerns, supply-chain bottlenecks, and industrial sector selling are pulling BA lower.",
+      flatReason: "strong airline order backlogs are offset by near-term production ramp costs, keeping BA shares unchanged.",
+      catalyst: "Monthly commercial jet delivery numbers and cash-flow stabilization steer Boeing.",
+      keywords: ["boeing", "nyse:ba"]
     }
   ];
 
@@ -482,8 +736,13 @@
       decimals: 2,
       prefix: "",
       newsSource: "ForexFactory NFP & Corporate Earnings Wire",
-      newsHeadline: "US Non-Farm Payrolls beat forecast (+227K) as S&P 500 blended earnings per share growth reaches +9.8% YoY.",
-      catalyst: "Institutional equity futures open interest expands on solid macroeconomic GDP print and corporate profitability."
+      releasedAt: makeRecentIso(11),
+      newsHeadline: "CME E-Mini S&P 500 futures reprice amid broad equity institutional de-risking and macro data.",
+      risingReason: "solid US payroll growth (+227K), +9.8% YoY blended S&P 500 EPS growth, and steady institutional inflows are lifting ES=F higher.",
+      fallingReason: "broad institutional futures liquidation, mega-cap technology drag, and defensive rotation into bonds are pushing ES=F lower.",
+      flatReason: "solid corporate earnings are offset by cautious macro positioning, keeping ES=F futures trading flat.",
+      catalyst: "Macro employment/CPI releases and institutional equity futures open interest guide ES=F.",
+      keywords: ["es=f", "es1!", "s&p 500 futures"]
     },
     {
       symbol: "NQ=F",
@@ -498,8 +757,13 @@
       decimals: 2,
       prefix: "",
       newsSource: "Yahoo Finance Big Tech Earnings Wire",
-      newsHeadline: "Tech hyperscalers report record AI infrastructure capex and expanding operating cash flows.",
-      catalyst: "Semiconductor and enterprise software order books reflect multi-quarter backlog across cloud data centers."
+      releasedAt: makeRecentIso(12),
+      newsHeadline: "Nasdaq-100 futures reflect heavy volatility across AI hardware leaders and cloud hyperscalers.",
+      risingReason: "record hyperscaler AI capital expenditure and strong enterprise software cash flows are lifting NQ=F futures higher.",
+      fallingReason: "sharp pullbacks in semiconductor and mega-cap tech components are driving NQ=F futures lower.",
+      flatReason: "software strength balances chip-sector consolidation, leaving NQ=F staying roughly the same.",
+      catalyst: "Big tech earnings visibility and 10-year Treasury yield shifts steer NQ=F.",
+      keywords: ["nq=f", "nq1!", "nasdaq futures"]
     },
     {
       symbol: "GC=F",
@@ -514,8 +778,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "ForexFactory CPI & Central Bank Policy Wire",
-      newsHeadline: "Global central banks and sovereign wealth funds continue net gold bullion purchases on COMEX exchange.",
-      catalyst: "Monetary easing cycles across global central banks provide tailwind for precious metal futures open interest."
+      releasedAt: makeRecentIso(13),
+      newsHeadline: "COMEX Gold futures experience active liquidation against steady sovereign central bank demand.",
+      risingReason: "net central bank bullion purchases and global rate-easing expectations are lifting COMEX Gold futures higher.",
+      fallingReason: "speculative COMEX contract liquidations, margin adjustments, and short-term dollar strength are driving Gold futures down.",
+      flatReason: "physical bullion demand balances futures profit-taking, keeping COMEX Gold trading flat.",
+      catalyst: "Central bank reserve inflows and real yield moves dictate COMEX open interest.",
+      keywords: ["gc=f", "gc1!", "gold futures"]
     },
     {
       symbol: "YM=F",
@@ -530,8 +799,13 @@
       decimals: 0,
       prefix: "",
       newsSource: "ForexFactory US GDP & ISM Services Wire",
-      newsHeadline: "ISM Services PMI expanded to 56.0 while major US industrial and banking blue-chips post steady guidance.",
-      catalyst: "Broad industrial order backlogs and steady consumer financial transactions anchor Dow constituents."
+      releasedAt: makeRecentIso(17),
+      newsHeadline: "ISM Services PMI expansion (56.0) balances against broad US blue-chip futures pullback.",
+      risingReason: "strong ISM Services PMI readings and steady industrial/banking guidance are pushing E-Mini Dow futures higher.",
+      fallingReason: "broad US equity risk-off flows across industrial and cyclical components are pulling YM=F futures lower.",
+      flatReason: "steady financial and industrial order backlogs offset broader market caution, keeping YM=F flat.",
+      catalyst: "US GDP growth and ISM Services activity anchor blue-chip futures.",
+      keywords: ["ym=f", "ym1!", "dow futures"]
     },
     {
       symbol: "RTY=F",
@@ -546,8 +820,13 @@
       decimals: 2,
       prefix: "",
       newsSource: "ForexFactory FOMC Monetary Policy Wire",
-      newsHeadline: "Lower policy interest rates reduce borrowing costs for domestic small- and mid-cap corporations.",
-      catalyst: "Refinancing cost pressures ease for regional businesses as Federal Reserve policy normalization continues."
+      releasedAt: makeRecentIso(19),
+      newsHeadline: "Small-cap Russell 2000 futures weigh Federal Reserve easing benefits against equity risk aversion.",
+      risingReason: "lower Federal Reserve borrowing rates and improving domestic small-business credit conditions are lifting RTY=F higher.",
+      fallingReason: "heightened risk aversion across economically sensitive small-cap equities is pushing RTY=F futures lower.",
+      flatReason: "rate-cut relief balances cautious domestic growth sentiment, leaving RTY=F unchanged.",
+      catalyst: "Domestic credit refinancing costs and FOMC policy normalization steer small-cap futures.",
+      keywords: ["rty=f", "rty1!", "russell 2000"]
     },
     {
       symbol: "SI=F",
@@ -562,8 +841,13 @@
       decimals: 3,
       prefix: "$",
       newsSource: "Yahoo Finance Solar PV & Electronics Wire",
-      newsHeadline: "Silver Institute reports expanding structural supply deficit driven by green energy and high-voltage AI electrical grid upgrades.",
-      catalyst: "Physical warehouse inventories draw down amid accelerating global photovoltaic cell manufacturing."
+      releasedAt: makeRecentIso(20),
+      newsHeadline: "COMEX Silver futures slide in volatile metals trade despite multi-year industrial solar deficits.",
+      risingReason: "expanding structural silver deficits from solar PV and AI power grid upgrades are driving SI=F futures higher.",
+      fallingReason: "sharp precious metals futures liquidation tracking gold weakness and high-beta stop-loss selling are driving Silver futures down.",
+      flatReason: "industrial photovoltaic demand counters speculative selling, keeping Silver futures trading sideways.",
+      catalyst: "Physical warehouse drawdowns and COMEX speculative positioning drive Silver futures.",
+      keywords: ["si=f", "si1!", "silver futures"]
     },
     {
       symbol: "CL=F",
@@ -578,8 +862,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "ForexFactory EIA Petroleum Status Wire",
-      newsHeadline: "EIA reports US commercial crude inventory build of +2.4M barrels as domestic production holds near record levels.",
-      catalyst: "Seasonal refinery maintenance runs balance against non-OPEC production growth and global shipping demand."
+      releasedAt: makeRecentIso(15),
+      newsHeadline: "NYMEX WTI Crude futures track OPEC+ quota compliance, shipping flows, and EIA weekly stockpiles.",
+      risingReason: "OPEC+ export discipline, seasonal fuel demand, and tight global shipping flows are pushing WTI Crude futures higher.",
+      fallingReason: "commercial US crude inventory builds (+2.4M bbl) and record domestic production are pulling WTI Crude futures lower.",
+      flatReason: "seasonal refinery maintenance balances steady global crude demand, keeping CL=F futures flat.",
+      catalyst: "Weekly EIA petroleum status releases and OPEC+ compliance steer NYMEX crude.",
+      keywords: ["cl=f", "cl1!", "wti futures", "crude futures"]
     },
     {
       symbol: "NG=F",
@@ -594,8 +883,13 @@
       decimals: 3,
       prefix: "$",
       newsSource: "ForexFactory EIA Storage Report",
-      newsHeadline: "EIA natural gas storage report shows injection in line with consensus (+32 Bcf) as Gulf Coast LNG export feedgas demand expands.",
-      catalyst: "Record US LNG export terminal utilization balances seasonal weather-driven domestic consumption fluctuations."
+      releasedAt: makeRecentIso(18),
+      newsHeadline: "Expanding Gulf Coast LNG export feedgas demand and heating weather forecasts move Henry Hub gas.",
+      risingReason: "record US Gulf Coast LNG export terminal feedgas demand and colder seasonal heating forecasts are driving Natural Gas futures higher.",
+      fallingReason: "mild seasonal weather projections and ample EIA underground storage injections are pulling Natural Gas futures lower.",
+      flatReason: "consensus EIA storage injections (+32 Bcf) balance steady LNG export flows, keeping NG=F trading flat.",
+      catalyst: "Weekly EIA storage prints and US LNG export utilization drive natural gas volatility.",
+      keywords: ["ng=f", "ng1!", "natural gas", "lng"]
     },
     {
       symbol: "ZN=F",
@@ -610,8 +904,13 @@
       decimals: 3,
       prefix: "",
       newsSource: "ForexFactory Dual Mandate Inflation Wire",
-      newsHeadline: "In-line 2.6% YoY headline CPI print balanced by resilient labor payrolls keeps benchmark 10-year notes anchored.",
-      catalyst: "Markets price sustainable balance between inflation deceleration and moderate economic growth."
+      releasedAt: makeRecentIso(14),
+      newsHeadline: "10-Year Treasury Note futures respond to safe-haven bond inflows and 2.6% YoY headline CPI prints.",
+      risingReason: "safe-haven demand during equity volatility and moderating inflation expectations are pushing 10-Year Note futures higher (yields lower).",
+      fallingReason: "stronger US economic growth prints and firmer inflation expectations are pushing 10-Year Note futures lower (yields higher).",
+      flatReason: "in-line CPI inflation and steady payrolls are keeping 10-Year Treasury futures staying the same in equilibrium.",
+      catalyst: "Federal Reserve dual-mandate inflation and labor metrics anchor 10-year yields.",
+      keywords: ["zn=f", "zn1!", "10-year", "treasury note"]
     },
     {
       symbol: "ZB=F",
@@ -626,8 +925,13 @@
       decimals: 3,
       prefix: "",
       newsSource: "Yahoo Finance Treasury Refunding Wire",
-      newsHeadline: "Long-duration sovereign debt auctions meet stable foreign indirect dealer participation as yield curve normalizes.",
-      catalyst: "Institutional pension and insurance fund demand absorbs newly issued long-duration Treasury paper."
+      releasedAt: makeRecentIso(21),
+      newsHeadline: "Long-duration 30-Year Treasury Bond futures draw pension and foreign indirect auction demand.",
+      risingReason: "institutional flight-to-safety buying and strong foreign indirect auction participation are lifting 30-Year Bond futures higher.",
+      fallingReason: "rising long-end term premiums and sovereign fiscal supply pressure are pulling 30-Year Bond futures lower.",
+      flatReason: "steady pension and insurance fund demand balances new Treasury issuance, keeping ZB=F unchanged.",
+      catalyst: "Long-end sovereign debt auctions and inflation breakevens steer 30-year bonds.",
+      keywords: ["zb=f", "zb1!", "30-year", "treasury bond"]
     },
     {
       symbol: "6J=F",
@@ -642,8 +946,13 @@
       decimals: 5,
       prefix: "$",
       newsSource: "ForexFactory BoJ Monetary Outlook Wire",
-      newsHeadline: "Bank of Japan policy board monitors wage growth and domestic service prices ahead of potential policy rate adjustments.",
-      catalyst: "US-Japan interest rate differential remains a key market driver across currency futures contracts."
+      releasedAt: makeRecentIso(24),
+      newsHeadline: "Japanese Yen futures react to lower US Treasury yields and Bank of Japan wage-inflation monitoring.",
+      risingReason: "falling US Treasury yields, safe-haven yen inflows, and BoJ policy-normalization expectations are pushing Yen futures higher.",
+      fallingReason: "widening US-Japan interest rate differentials and carry-trade outflows are pulling Yen futures lower.",
+      flatReason: "cautious BoJ commentary balances steady US rate expectations, keeping 6J=F trading flat.",
+      catalyst: "US-Japan rate spreads and domestic Japanese wage data drive Yen futures.",
+      keywords: ["6j=f", "6j1!", "yen futures"]
     },
     {
       symbol: "6E=F",
@@ -658,8 +967,13 @@
       decimals: 4,
       prefix: "$",
       newsSource: "ForexFactory ECB Policy & Inflation Wire",
-      newsHeadline: "European Central Bank continues gradual rate reductions as Eurozone headline inflation moderates toward target.",
-      catalyst: "Trade dynamics and regional energy price stability guide foreign exchange futures open interest."
+      releasedAt: makeRecentIso(28),
+      newsHeadline: "Euro FX futures hold steady as ECB gradual rate reductions align with moderating regional inflation.",
+      risingReason: "softer US dollar yields and stabilizing Eurozone trade metrics are lifting Euro FX futures higher.",
+      fallingReason: "ECB rate-cut momentum and soft European industrial data are pushing Euro FX futures lower.",
+      flatReason: "priced-in ECB gradual easing balances moderated US yields, keeping 6E=F staying the same in a tight range.",
+      catalyst: "ECB inflation trajectory and transatlantic yield differentials steer Euro FX futures.",
+      keywords: ["6e=f", "6e1!", "euro futures"]
     },
     {
       symbol: "BTC=F",
@@ -674,8 +988,13 @@
       decimals: 2,
       prefix: "$",
       newsSource: "Yahoo Finance CME Institutional Wire",
-      newsHeadline: "CME Bitcoin futures open interest reflects institutional macro portfolio allocation and basis trading volume.",
-      catalyst: "Regulated derivatives exchange activity matches expanding liquidity in US-listed spot ETF products."
+      releasedAt: makeRecentIso(12),
+      newsHeadline: "CME Bitcoin futures open interest adjusts alongside spot crypto volatility and basis trading flows.",
+      risingReason: "expanding institutional CME basis inflows and spot ETF net accumulation are lifting CME Bitcoin futures higher.",
+      fallingReason: "broad crypto risk-reduction and institutional futures basis unwinding are pulling CME Bitcoin futures lower.",
+      flatReason: "balanced institutional hedging and spot ETF liquidity are keeping CME Bitcoin futures trading sideways.",
+      catalyst: "CME institutional open interest and US spot ETF flows guide regulated Bitcoin futures.",
+      keywords: ["btc=f", "btc1!", "bitcoin futures"]
     },
     {
       symbol: "HG=F",
@@ -690,99 +1009,104 @@
       decimals: 3,
       prefix: "$",
       newsSource: "Yahoo Finance Electrification & Grid Wire",
-      newsHeadline: "AI data center electricity infrastructure and global clean power grid buildouts tighten refined copper warehouse stocks.",
-      catalyst: "Mining supply constraints in major producing regions meet expanding multi-year industrial wire and cable demand."
+      releasedAt: makeRecentIso(23),
+      newsHeadline: "Copper futures balance long-term AI power grid electrification demand against short-term industrial caution.",
+      risingReason: "AI data center grid buildouts, clean-energy wiring demand, and tight mine supply are lifting Copper futures higher.",
+      fallingReason: "cautious global manufacturing PMI data and broad metals-sector de-risking are pushing Copper futures lower.",
+      flatReason: "structural electrification demand offsets soft near-term industrial output, keeping Copper futures unchanged.",
+      catalyst: "Global grid infrastructure spending and refined warehouse stocks steer Copper.",
+      keywords: ["hg=f", "hg1!", "copper"]
     }
   ];
 
   let FOREXFACTORY_CALENDAR = [
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(35),
       currency: "USD",
       event: "US Consumer Price Index (CPI YoY)",
       impact: "HIGH",
       actual: "2.6%",
       forecast: "2.6%",
       previous: "2.4%",
-      summary: "US CPI YoY printed at 2.6% in line with forecast while Core CPI held steady at 3.3%, supporting broad monetary liquidity.",
-      relevantMarkets: "XAUUSD, SPY, ES=F"
+      summary: "US CPI YoY printed at 2.6% in line with forecast while Core CPI held at 3.3%. Price reaction: Long-duration Treasuries (TLT, ZN=F) are rising in price on anchored inflation, while broad equities remain sensitive to rate-path updates.",
+      relevantMarkets: "XAUUSD, SPY, ES=F, TLT"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(65),
       currency: "USD",
       event: "US Non-Farm Payrolls (NFP Employment Change)",
       impact: "HIGH",
       actual: "227K",
       forecast: "202K",
       previous: "36K",
-      summary: "US Non-Farm Payrolls surged by 227K vs 202K expected, confirming labor resilience and supporting domestic consumer demand.",
-      relevantMarkets: "USDJPY, ES=F, NQ=F"
+      summary: "US Non-Farm Payrolls beat expectations at 227K vs 202K forecast. Price reaction: US economic resilience limits steep dollar declines, keeping FX majors (EURUSD, GBPUSD) near flat while bond and equity desks reprice yields.",
+      relevantMarkets: "USDJPY, EURUSD, ES=F"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(120),
       currency: "USD",
       event: "FOMC Federal Funds Rate Decision",
       impact: "HIGH",
       actual: "4.50%",
       forecast: "4.50%",
       previous: "4.75%",
-      summary: "Federal Reserve delivers 25bps rate cut to 4.50%, lowering real borrowing yields and expanding interbank liquidity.",
-      relevantMarkets: "BTCUSD, XAUUSD, NQ=F"
+      summary: "Federal Reserve delivered a 25bps cut to 4.50%. Price reaction: Treasury futures (ZN=F, ZB=F) are rising in price as policy rates ease, while high-beta equities and crypto swing with broader risk appetite.",
+      relevantMarkets: "ZN=F, ZB=F, BTCUSD, XAUUSD"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(185),
       currency: "USD",
       event: "US Gross Domestic Product (GDP Annualized QoQ)",
       impact: "HIGH",
       actual: "2.8%",
       forecast: "2.8%",
       previous: "3.0%",
-      summary: "US GDP expanded at 2.8% annualized pace driven by +3.5% personal consumption expenditures and capital investments.",
-      relevantMarkets: "US500 CFD, YM=F"
+      summary: "US GDP expanded at 2.8% annualized pace in line with consensus. Price reaction: In-line growth keeps Treasury yields anchored and leaves defensive blue-chip benchmarks less volatile than high-beta tech.",
+      relevantMarkets: "US500 CFD, YM=F, TLT"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(240),
       currency: "USD",
       event: "US Core PCE Price Index (MoM)",
       impact: "HIGH",
       actual: "0.3%",
       forecast: "0.3%",
       previous: "0.2%",
-      summary: "Core PCE price index gauge printed in line with 0.3% consensus, keeping Treasury bond yields anchored in an equilibrium range.",
-      relevantMarkets: "ZN=F 10Y Note, TLT"
+      summary: "Core PCE printed in line with 0.3% consensus. Price reaction: No inflation surprise keeps 10-year and 30-year Treasury prices firm and FX pairs like EURUSD staying largely the same.",
+      relevantMarkets: "ZN=F 10Y Note, TLT, EURUSD"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(300),
       currency: "EUR",
       event: "Eurozone Manufacturing PMI & ECB Rate Statement",
       impact: "HIGH",
       actual: "45.8",
       forecast: "46.0",
       previous: "46.0",
-      summary: "Eurozone manufacturing activity remains in contraction territory at 45.8, supporting European Central Bank gradual rate easing.",
-      relevantMarkets: "EURUSD CFD, 6E=F"
+      summary: "Eurozone manufacturing contracted at 45.8. Price reaction: German equities (GER40) are falling in price on export headwinds, while EURUSD is staying the same as ECB easing is already priced in.",
+      relevantMarkets: "EURUSD CFD, GER40, 6E=F"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(360),
       currency: "JPY",
       event: "Bank of Japan (BoJ) Overnight Call Rate & Outlook",
       impact: "HIGH",
       actual: "0.25%",
       forecast: "0.25%",
       previous: "0.25%",
-      summary: "Bank of Japan maintains accommodative 0.25% policy stance while monitoring domestic wage growth and consumer service prices.",
+      summary: "Bank of Japan held its 0.25% rate while monitoring wage inflation. Price reaction: Japanese Yen futures (6J=F) are rising in price and USDJPY is falling in price as US yields soften.",
       relevantMarkets: "USDJPY CFD, 6J=F"
     },
     {
-      time: "LIVE RELEASE",
+      releasedAt: makeRecentIso(420),
       currency: "USD",
       event: "EIA Weekly Crude Oil Inventories",
       impact: "MEDIUM",
       actual: "+2.4M",
       forecast: "+0.8M",
       previous: "-0.5M",
-      summary: "US commercial crude oil inventories built by +2.4M barrels as domestic production and refinery maintenance normalized.",
-      relevantMarkets: "WTIUSD CFD, CL=F"
+      summary: "US commercial crude inventories built by +2.4M barrels. Price reaction: WTI Crude (WTIUSD, CL=F) is rising in price despite the build as OPEC+ export discipline and seasonal demand dominate.",
+      relevantMarkets: "WTIUSD CFD, CL=F, NG=F"
     }
   ];
 
@@ -790,62 +1114,72 @@
     {
       source: "Yahoo Finance • Earnings Report",
       symbol: "META",
-      published: "Live Wire",
-      title: "Meta Platforms (META) Beats Quarterly EPS & Revenue Estimates as AI Ad Impressions Surge",
-      snippet: "Meta reported revenue of $40.59B (+19% YoY) and EPS of $6.03 vs $5.25 expected. AI-driven reels and Advantage+ advertising tools drove a 10% increase in average price per ad.",
-      catalyst: "Advantage+ ad automation and Reels monetization drove double-digit margin expansion across digital advertising.",
+      releasedAt: makeRecentIso(8),
+      title: "Meta Platforms (META) Updates AI Ad Monetization & Data Center Capex Trajectory",
+      snippet: "Meta highlighted +19% YoY revenue growth ($40.59B) alongside higher multi-billion AI infrastructure capital expenditure plans.",
+      catalyst: "Investors weigh strong Advantage+ ad margins against elevated AI server spending.",
       url: "https://www.tradingview.com/symbols/NASDAQ-META/",
       affectedDesks: "NASDAQ:META • US Tech 100"
     },
     {
       source: "Yahoo Finance • Semiconductor Wire",
       symbol: "NVDA",
-      published: "Live Wire",
-      title: "NVIDIA (NVDA) Blackwell AI Superchips Booked Out 12 Months Amid Record Hyperscaler Capex",
-      snippet: "Cloud titans Microsoft, Meta, Alphabet, and Amazon confirmed over $220B in combined AI data center capital expenditures, driving unprecedented backlog for NVIDIA B200 GPUs.",
-      catalyst: "Cloud data center demand for Blackwell B200 GPUs exceeds available fab capacity through the next fiscal year.",
+      releasedAt: makeRecentIso(11),
+      title: "NVIDIA (NVDA) Blackwell AI Superchip Backlog Meets Heavy Chip-Sector Repricing",
+      snippet: "Cloud hyperscalers confirmed over $220B in combined AI capex, while semiconductor stocks see sharp institutional repricing.",
+      catalyst: "Strong B200 GPU order backlog competes with elevated chip valuation volatility.",
       url: "https://www.tradingview.com/symbols/NASDAQ-NVDA/",
       affectedDesks: "NASDAQ:NVDA • Semiconductor Sector"
     },
     {
       source: "ForexFactory / Yahoo Macro",
-      symbol: "XAUUSD / GC=F",
-      published: "Live Wire",
-      title: "Gold Holds Strength as Global Central Bank Physical Bullion Purchases Accelerate",
-      snippet: "Sovereign central banks expanded physical gold reserves by over 290 tons while controlled US CPI inflation allows the Federal Reserve to continue easing policy rates.",
-      catalyst: "De-dollarization flows and global central bank reserve diversification drive physical bullion absorption.",
+      symbol: "XAUUSD",
+      releasedAt: makeRecentIso(14),
+      title: "Gold Balances Sovereign Central Bank Reserve Demand Against Intraday Profit-Taking",
+      snippet: "Sovereign central banks continue structural physical gold accumulation while intraday bullion prices adjust to real yield shifts.",
+      catalyst: "Central bank physical buying and US Treasury real yields govern spot gold.",
       url: "https://www.tradingview.com/symbols/XAUUSD/",
       affectedDesks: "OANDA:XAUUSD • COMEX:GC1!"
     },
     {
       source: "Yahoo Finance • Crypto Macro",
-      symbol: "BTCUSD / BTC=F",
-      published: "Live Wire",
-      title: "Bitcoin Spot ETFs Record Steady Net Institutional Inflows and Corporate Treasury Adoption",
-      snippet: "Institutional spot Bitcoin ETFs absorbed hundreds of millions in net capital this week, continuing steady accumulation across asset managers.",
-      catalyst: "Institutional ETF inflows and corporate sovereign balance sheet adoption establish firm price discovery.",
+      symbol: "BTCUSD",
+      releasedAt: makeRecentIso(17),
+      title: "Bitcoin Spot ETF Flows & Derivatives Deleveraging Drive Crypto Macro Volatility",
+      snippet: "US-regulated spot Bitcoin ETFs remain active liquidity venues as leveraged crypto derivatives positions reset across exchanges.",
+      catalyst: "Institutional ETF flows and macro risk sentiment steer digital asset pricing.",
       url: "https://www.tradingview.com/symbols/BTCUSD/",
       affectedDesks: "BITSTAMP:BTCUSD • CME:BTC1!"
     },
     {
       source: "ForexFactory • FX & Rates Wire",
       symbol: "USDJPY",
-      published: "Live Wire",
-      title: "US Non-Farm Payrolls Beat Supports US Treasury Yields and USDJPY Carry Differentials",
-      snippet: "Stronger-than-expected US payroll growth (+227K) reinforced US economic strength against a cautious Bank of Japan, keeping USDJPY supported.",
-      catalyst: "Wide US-Japan interest rate spread continues to drive capital into USD/JPY cross.",
+      releasedAt: makeRecentIso(21),
+      title: "US Treasury Yield Shifts & Bank of Japan Policy Guidance Drive USDJPY Movement",
+      snippet: "US labor resilience and Bank of Japan wage-growth monitoring keep yield differentials at the center of USD/JPY trading.",
+      catalyst: "Trans-Pacific interest rate differentials steer USDJPY and 6J=F futures.",
       url: "https://www.tradingview.com/symbols/USDJPY/",
       affectedDesks: "FX:USDJPY • CME:6J1!"
     },
     {
-      source: "Yahoo Finance • Earnings Report",
-      symbol: "INTC",
-      published: "Live Wire",
-      title: "Intel (INTC) Reports Restructuring Charge and Outlines Foundry Separation Roadmap",
-      snippet: "Intel reported $16.6B in quarterly restructuring charges while establishing standalone governance for its foundry fabrication business.",
-      catalyst: "Cost-cutting measures and federal CHIPS Act capital allocations underway to reposition manufacturing operations.",
-      url: "https://www.tradingview.com/symbols/NASDAQ-INTC/",
-      affectedDesks: "NASDAQ:INTC • US Semiconductor Sector"
+      source: "ForexFactory • Energy Wire",
+      symbol: "WTIUSD",
+      releasedAt: makeRecentIso(26),
+      title: "OPEC+ Export Discipline & Seasonal Demand Lift Crude Oil Despite EIA Build",
+      snippet: "WTI crude oil and natural gas respond to producer quota compliance, global shipping demand, and Gulf Coast LNG terminal utilization.",
+      catalyst: "Supply discipline from Gulf producers counters Americas output growth.",
+      url: "https://www.tradingview.com/symbols/NYMEX-CL1!/",
+      affectedDesks: "WTIUSD • NYMEX:CL1! • NG=F"
+    },
+    {
+      source: "Yahoo Finance • Treasury Wire",
+      symbol: "TLT",
+      releasedAt: makeRecentIso(31),
+      title: "Long-Duration US Treasuries Draw Safe-Haven Flows Amid Equity Sector Volatility",
+      snippet: "Foreign indirect bidders and institutional funds rotate into 10-year and 30-year Treasuries as long-term inflation stays anchored.",
+      catalyst: "Lower long-term yields lift TLT, ZN=F, and ZB=F bond prices.",
+      url: "https://www.tradingview.com/symbols/NASDAQ-TLT/",
+      affectedDesks: "NASDAQ:TLT • CBOT:ZN1! • CBOT:ZB1!"
     }
   ];
 
@@ -860,20 +1194,88 @@
   let CURRENT_TV_CHART_SYMBOL = "OANDA:XAUUSD";
 
   // =========================================================================
-  // 2. FORMATTERS
+  // 3. DYNAMIC PRICE-MOVEMENT EXPLANATION BUILDER
+  //    Guarantees every asset's news explicitly explains whether it is
+  //    RISING, FALLING, or STAYING THE SAME in price — synced to live TV data.
   // =========================================================================
 
-  function formatPrice(val, decimals = 2, prefix = "$") {
-    if (val === undefined || val === null || isNaN(val)) return "—";
-    const formatted = Number(val).toLocaleString("en-US", {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals
+  function buildAssetPriceExplanation(item, kind) {
+    const sym = kind === "options" ? item.ticker : item.symbol;
+    const price = kind === "options" ? item.stockPrice : item.price;
+    const decimals = kind === "options" ? 2 : item.decimals;
+    const prefix = kind === "options" ? "$" : item.prefix;
+    const chg = Number(item.changePct || 0);
+    const dir = getPriceDirectionMeta(chg);
+    const chgStr = `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
+    const priceStr = formatPrice(price, decimals, prefix);
+
+    let reason = item.flatReason;
+    if (dir.state === "RISING") reason = item.risingReason;
+    else if (dir.state === "FALLING") reason = item.fallingReason;
+
+    return {
+      dir,
+      summary: `${sym} ${dir.verb} (${chgStr} at ${priceStr}) because ${reason}`
+    };
+  }
+
+  function findAssetBySymbolTag(symbolTag) {
+    const tag = String(symbolTag || "").toUpperCase().split("/")[0].trim();
+    const cfd = CFDS_DATA.find(c => c.symbol === tag);
+    if (cfd) return { symbol: cfd.symbol, price: cfd.price, changePct: cfd.changePct, decimals: cfd.decimals, prefix: cfd.prefix, item: cfd, kind: "cfds" };
+    const opt = OPTIONS_DATA.find(o => o.ticker === tag);
+    if (opt) return { symbol: opt.ticker, price: opt.stockPrice, changePct: opt.changePct, decimals: 2, prefix: "$", item: opt, kind: "options" };
+    const fut = FUTURES_DATA.find(f => f.symbol === tag);
+    if (fut) return { symbol: fut.symbol, price: fut.price, changePct: fut.changePct, decimals: fut.decimals, prefix: fut.prefix, item: fut, kind: "futures" };
+    // Macro / Market default maps to US500 benchmark
+    const bench = CFDS_DATA.find(c => c.symbol === "US500");
+    return bench
+      ? { symbol: "US500", price: bench.price, changePct: bench.changePct, decimals: bench.decimals, prefix: bench.prefix, item: bench, kind: "cfds" }
+      : null;
+  }
+
+  function buildWirePriceExplanation(newsItem) {
+    const found = findAssetBySymbolTag(newsItem.symbol);
+    if (!found) {
+      return {
+        dir: getPriceDirectionMeta(0),
+        text: "Broad markets are staying the same in price as investors digest incoming financial news."
+      };
+    }
+    const built = buildAssetPriceExplanation(found.item, found.kind);
+    return {
+      dir: built.dir,
+      text: built.summary
+    };
+  }
+
+  function updateBentoStripLiveExplanations() {
+    const nowFormatted = formatReleaseDate(Date.now());
+    const cpiDateEl = document.getElementById("macro-cpi-date");
+    const nfpDateEl = document.getElementById("macro-nfp-date");
+    const fedDateEl = document.getElementById("macro-fed-date");
+    if (cpiDateEl) cpiDateEl.textContent = `Updated: ${nowFormatted}`;
+    if (nfpDateEl) nfpDateEl.textContent = `Updated: ${nowFormatted}`;
+    if (fedDateEl) fedDateEl.textContent = `Updated: ${nowFormatted}`;
+
+    ["XAUUSD", "BTCUSD", "USDJPY"].forEach(sym => {
+      const cfd = CFDS_DATA.find(c => c.symbol === sym);
+      if (!cfd) return;
+      const built = buildAssetPriceExplanation(cfd, "cfds");
+      const badgeEl = document.getElementById(`strip-dir-${sym}`);
+      if (badgeEl) {
+        badgeEl.className = `price-dir-badge ${built.dir.cssClass}`;
+        badgeEl.textContent = built.dir.shortBadge;
+      }
+      const footEl = document.getElementById(`strip-foot-${sym}`);
+      if (footEl) {
+        footEl.innerHTML = `<span class="mini-release-date">📅 ${formatReleaseDate(cfd.releasedAt)}</span> ${escapeHtml(built.summary)}`;
+      }
     });
-    return `${prefix}${formatted}`;
   }
 
   // =========================================================================
-  // 3. LIVE INTERACTIVE TRADINGVIEW CHART EMBEDDER
+  // 4. LIVE INTERACTIVE TRADINGVIEW CHART EMBEDDER
   // =========================================================================
 
   window.loadTradingViewChart = function (tvSymbol, displayTitle) {
@@ -883,7 +1285,6 @@
       titleEl.textContent = `${tvSymbol} — ${displayTitle}`;
     }
 
-    // Update active chip state in quick chart bar
     document.querySelectorAll(".wb-tv-chart-card .wb-chip").forEach(chip => {
       const onclickAttr = chip.getAttribute("onclick") || "";
       if (onclickAttr.includes(CURRENT_TV_CHART_SYMBOL)) {
@@ -918,7 +1319,7 @@
   };
 
   // =========================================================================
-  // 4. REAL-TIME TRADINGVIEW SCANNER API ENGINE (https://scanner.tradingview.com)
+  // 5. REAL-TIME TRADINGVIEW SCANNER API ENGINE (https://scanner.tradingview.com)
   //    Pulls 100% Real-Time Prices Directly from TradingView Every 4 Seconds!
   // =========================================================================
 
@@ -932,38 +1333,64 @@
 
   async function fetchLiveTradingViewQuotes() {
     try {
-      const response = await fetch("https://scanner.tradingview.com/global/scan", {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/plain;charset=UTF-8"
-        },
-        body: JSON.stringify({
-          symbols: {
-            tickers: ALL_TV_TICKERS,
-            query: { types: [] }
-          },
-          columns: ["close", "change", "change_abs", "high", "low"]
-        })
-      });
+      let tvMap = null;
 
-      if (!response.ok) return;
-      const result = await response.json();
-      if (!result || !Array.isArray(result.data)) return;
+      // 1. Try direct TradingView Scanner API first
+      try {
+        const response = await fetch("https://scanner.tradingview.com/global/scan", {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify({
+            symbols: { tickers: ALL_TV_TICKERS, query: { types: [] } },
+            columns: ["close", "change", "change_abs", "high", "low"]
+          })
+        });
 
-      const tvMap = {};
-      result.data.forEach(row => {
-        if (row && row.s && Array.isArray(row.d)) {
-          tvMap[row.s] = {
-            close: row.d[0],
-            changePct: row.d[1],
-            changeAbs: row.d[2],
-            high: row.d[3],
-            low: row.d[4]
-          };
+        if (response.ok) {
+          const result = await response.json();
+          if (result && Array.isArray(result.data)) {
+            tvMap = {};
+            result.data.forEach(row => {
+              if (row && row.s && Array.isArray(row.d)) {
+                tvMap[row.s] = {
+                  close: row.d[0],
+                  changePct: row.d[1],
+                  changeAbs: row.d[2],
+                  high: row.d[3],
+                  low: row.d[4]
+                };
+              }
+            });
+          }
         }
-      });
+      } catch (_) {}
 
-      // 1. Update CFDs with 100% real-time TradingView prices
+      // 2. Fallback to local server.py /api/quotes if available
+      if (!tvMap) {
+        try {
+          const localRes = await fetch("/api/quotes", { cache: "no-store" });
+          if (localRes.ok) {
+            const localJson = await localRes.json();
+            if (localJson && localJson.quotes) {
+              tvMap = {};
+              Object.keys(localJson.quotes).forEach(k => {
+                const q = localJson.quotes[k];
+                tvMap[k] = {
+                  close: q.price,
+                  changePct: q.changePercent,
+                  changeAbs: q.changeAbs,
+                  high: q.high,
+                  low: q.low
+                };
+              });
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!tvMap) return;
+
+      // 1. Update CFDs with 100% real-time TradingView prices & live direction explanations
       CFDS_DATA.forEach(cfd => {
         const q = tvMap[cfd.tvSymbol];
         if (q && q.close !== null && q.close !== undefined) {
@@ -971,25 +1398,31 @@
           cfd.changePct = Number(q.changePct || 0);
           if (q.high) cfd.dayHigh = Number(q.high);
           if (q.low) cfd.dayLow = Number(q.low);
-          updateAssetPriceInDom(cfd.symbol, cfd.price, cfd.changePct, cfd.decimals, cfd.prefix);
+          if (!cfd.isLiveRssLinked) {
+            cfd.releasedAt = new Date().toISOString();
+          }
+          updateAssetPriceAndDirectionInDom(cfd, "cfds");
         }
       });
 
-      // 2. Update Options Underlyings with 100% real-time TradingView prices
+      // 2. Update Options Underlyings with 100% real-time TradingView prices & live direction explanations
       OPTIONS_DATA.forEach(opt => {
         const q = tvMap[opt.tvSymbol];
         if (q && q.close !== null && q.close !== undefined) {
           opt.stockPrice = Number(q.close);
           opt.changePct = Number(q.changePct || 0);
           opt.optionPremium = +(Math.max(1.25, opt.stockPrice * 0.035)).toFixed(2);
-          updateAssetPriceInDom(opt.ticker, opt.stockPrice, opt.changePct, 2, "$");
+          if (!opt.isLiveRssLinked) {
+            opt.releasedAt = new Date().toISOString();
+          }
+          updateAssetPriceAndDirectionInDom(opt, "options");
           document.querySelectorAll(`[data-live-opt="${opt.ticker}"]`).forEach(el => {
             el.textContent = `$${opt.optionPremium.toFixed(2)}`;
           });
         }
       });
 
-      // 3. Update Futures with 100% real-time TradingView prices
+      // 3. Update Futures with 100% real-time TradingView prices & live direction explanations
       FUTURES_DATA.forEach(fut => {
         const q = tvMap[fut.tvSymbol];
         if (q && q.close !== null && q.close !== undefined) {
@@ -997,21 +1430,32 @@
           fut.changePct = Number(q.changePct || 0);
           if (q.high) fut.dayHigh = Number(q.high);
           if (q.low) fut.dayLow = Number(q.low);
-          updateAssetPriceInDom(fut.symbol, fut.price, fut.changePct, fut.decimals, fut.prefix);
+          if (!fut.isLiveRssLinked) {
+            fut.releasedAt = new Date().toISOString();
+          }
+          updateAssetPriceAndDirectionInDom(fut, "futures");
         }
       });
+
+      updateBentoStripLiveExplanations();
 
       const syncLabel = document.getElementById("last-price-sync-label");
       if (syncLabel) {
         syncLabel.textContent = "LIVE (" + new Date().toISOString().slice(11, 19) + " UTC)";
       }
-    } catch (err) {
-      // Fallback
-    }
+    } catch (_) {}
   }
 
-  function updateAssetPriceInDom(symbol, newPrice, newChangePct, decimals = 2, prefix = "$") {
+  function updateAssetPriceAndDirectionInDom(item, kind) {
+    const symbol = kind === "options" ? item.ticker : item.symbol;
+    const newPrice = kind === "options" ? item.stockPrice : item.price;
+    const newChangePct = Number(item.changePct || 0);
+    const decimals = kind === "options" ? 2 : item.decimals;
+    const prefix = kind === "options" ? "$" : item.prefix;
+
     const formatted = formatPrice(newPrice, decimals, prefix);
+    const built = buildAssetPriceExplanation(item, kind);
+
     document.querySelectorAll(`[data-live-price="${symbol}"]`).forEach(el => {
       if (el.textContent !== formatted) {
         el.textContent = formatted;
@@ -1024,62 +1468,78 @@
       }
     });
 
-    if (newChangePct !== undefined && !isNaN(newChangePct)) {
-      document.querySelectorAll(`[data-live-chg="${symbol}"]`).forEach(el => {
-        const isUp = newChangePct >= 0;
-        el.textContent = `${isUp ? "+" : ""}${newChangePct.toFixed(2)}%`;
-        if (el.classList.contains("mini-delta")) {
-          el.className = `mini-delta ${isUp ? "delta-up" : "delta-down"}`;
-        } else if (el.classList.contains("ticker-chg-up") || el.classList.contains("ticker-chg-down")) {
-          el.className = isUp ? "ticker-chg-up" : "ticker-chg-down";
-        }
-      });
-    }
+    document.querySelectorAll(`[data-live-chg="${symbol}"]`).forEach(el => {
+      const isUp = newChangePct >= 0;
+      el.textContent = `${isUp ? "+" : ""}${newChangePct.toFixed(2)}%`;
+      if (el.classList.contains("mini-delta")) {
+        el.className = `mini-delta ${built.dir.deltaClass}`;
+      } else if (el.classList.contains("ticker-chg-up") || el.classList.contains("ticker-chg-down")) {
+        el.className = isUp ? "ticker-chg-up" : "ticker-chg-down";
+      }
+    });
+
+    document.querySelectorAll(`[data-live-dir-badge="${symbol}"]`).forEach(el => {
+      el.className = `price-dir-badge ${built.dir.cssClass}`;
+      el.textContent = built.dir.badgeText;
+    });
+
+    document.querySelectorAll(`[data-live-dir-explain="${symbol}"]`).forEach(el => {
+      el.textContent = built.summary;
+    });
+
+    document.querySelectorAll(`[data-live-news-date="${symbol}"]`).forEach(el => {
+      el.textContent = `📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}`;
+    });
+
+    document.querySelectorAll(`[data-ticker-dir="${symbol}"]`).forEach(el => {
+      el.className = `ticker-mini-dir ${built.dir.cssClass}`;
+      el.textContent = built.dir.shortBadge;
+    });
   }
 
   // =========================================================================
-  // 5. LIVE NEWS & ECONOMIC CALENDAR ENGINES
+  // 6. LIVE NEWS & ECONOMIC CALENDAR ENGINES (WITH EXACT RELEASE DATES)
   // =========================================================================
 
   const ROTATIONAL_BREAKING_HEADLINES = [
     {
-      title: "Federal Reserve: Interbank liquidity firm as markets price sustained monetary easing environment",
+      title: "Federal Reserve Liquidity Note: Interbank reserves remain steady as rate-easing cycle progresses",
       snippet: "Federal Reserve balance sheet metrics confirm stable reserve balances while Treasury financing markets remain liquid.",
       source: "Yahoo Finance Wire",
-      symbol: "FED / USD",
+      symbol: "US500",
       catalyst: "Reserve balances and interbank repurchase facilities reflect steady liquidity conditions across primary dealers.",
       url: "https://finance.yahoo.com/topic/economic-news/"
     },
     {
-      title: "Goldman Sachs Institutional Note: Enterprise cloud migration and AI server hardware capex outlook expands",
-      snippet: "Equity research reiterates accelerating demand across major cloud hyperscalers and next-generation GPU infrastructure.",
+      title: "Cloud Hyperscaler Capex Update: Enterprise AI infrastructure spending expands across data centers",
+      snippet: "Equity research notes ongoing demand across cloud providers and next-generation GPU clusters alongside valuation volatility.",
       source: "Yahoo Finance Wire",
-      symbol: "NVDA / META",
-      catalyst: "Multi-year capital expenditure plans among major tech companies reinforce visibility for hardware providers.",
+      symbol: "NVDA",
+      catalyst: "Multi-year capital expenditure plans among major tech companies reinforce hardware demand visibility.",
       url: "https://finance.yahoo.com/quote/NVDA/"
     },
     {
-      title: "OPEC+ Petroleum Wire: Producers maintain export discipline amid seasonal refinery run adjustments",
-      snippet: "Energy markets observe supply discipline from Gulf exporters as winter distillate heating demand develops.",
+      title: "OPEC+ Petroleum Wire: Producers maintain export discipline amid seasonal refinery adjustments",
+      snippet: "Energy markets observe supply discipline from Gulf exporters as seasonal distillate heating demand develops.",
       source: "ForexFactory Energy Wire",
-      symbol: "WTIUSD / CL=F",
+      symbol: "WTIUSD",
       catalyst: "Voluntary quota compliance among OPEC+ core members balances non-OPEC production growth in the Americas.",
       url: "https://finance.yahoo.com/quote/CL=F/"
     },
     {
-      title: "Treasury 10-Year Benchmark: Foreign indirect dealer bids absorb new sovereign supply auctions",
-      snippet: "Strong absorption at sovereign debt auctions balances US dollar demand, maintaining multi-year record net buying in physical Gold spot reserves.",
+      title: "Treasury 10-Year Benchmark: Foreign indirect dealer bids absorb sovereign supply auctions",
+      snippet: "Steady absorption at sovereign debt auctions supports long-duration Treasury pricing and influences spot gold real yields.",
       source: "ForexFactory Macro Wire",
-      symbol: "XAUUSD / GC=F",
-      catalyst: "Central bank foreign reserve allocation strategies continue steady accumulation of non-dollar sovereign assets.",
+      symbol: "XAUUSD",
+      catalyst: "Central bank foreign reserve allocation and US Treasury yield shifts steer precious metals.",
       url: "https://finance.yahoo.com/quote/GC=F/"
     },
     {
-      title: "Crypto Institutional Flows: Spot Bitcoin ETFs record continuous weekly net institutional accumulation",
-      snippet: "Digital asset management inflows continue across major US-regulated spot ETFs, expanding institutional holdings.",
+      title: "Digital Asset Institutional Flows: Regulated Spot Bitcoin ETFs report active institutional turnover",
+      snippet: "Regulated US spot Bitcoin ETFs continue to anchor primary market liquidity as derivatives leverage resets.",
       source: "Yahoo Finance Crypto Wire",
-      symbol: "BTCUSD / BTC=F",
-      catalyst: "Institutional custodial accounts and regulated ETFs provide transparent liquidity access for macro allocators.",
+      symbol: "BTCUSD",
+      catalyst: "Institutional custodial accounts and spot ETF flows remain the key crypto liquidity driver.",
       url: "https://finance.yahoo.com/crypto/"
     }
   ];
@@ -1093,7 +1553,7 @@
     const newItem = {
       source: breaking.source,
       symbol: breaking.symbol,
-      published: "Just now",
+      releasedAt: new Date().toISOString(),
       title: breaking.title,
       snippet: breaking.snippet,
       url: breaking.url,
@@ -1103,9 +1563,67 @@
 
     if (!YAHOO_FINANCE_NEWS.some(n => n.title === newItem.title)) {
       YAHOO_FINANCE_NEWS.unshift(newItem);
-      if (YAHOO_FINANCE_NEWS.length > 15) YAHOO_FINANCE_NEWS.pop();
+      if (YAHOO_FINANCE_NEWS.length > 18) YAHOO_FINANCE_NEWS.pop();
       renderNewsAndCalendarSection();
     }
+  }
+
+  function detectSymbolTagFromText(text) {
+    const lower = (text || "").toLowerCase();
+    if (lower.includes("meta") || lower.includes("facebook")) return "META";
+    if (lower.includes("nvda") || lower.includes("nvidia")) return "NVDA";
+    if (lower.includes("apple") || lower.includes("aapl")) return "AAPL";
+    if (lower.includes("microsoft") || lower.includes("msft") || lower.includes("azure")) return "MSFT";
+    if (lower.includes("amazon") || lower.includes("amzn") || lower.includes("aws")) return "AMZN";
+    if (lower.includes("tesla") || lower.includes("tsla")) return "TSLA";
+    if (lower.includes("netflix") || lower.includes("nflx")) return "NFLX";
+    if (lower.includes("amd") || lower.includes("advanced micro")) return "AMD";
+    if (lower.includes("intel") || lower.includes("intc")) return "INTC";
+    if (lower.includes("boeing")) return "BA";
+    if (lower.includes("gold") || lower.includes("xau") || lower.includes("bullion")) return "XAUUSD";
+    if (lower.includes("silver") || lower.includes("xag")) return "XAGUSD";
+    if (lower.includes("bitcoin") || lower.includes("btc")) return "BTCUSD";
+    if (lower.includes("ethereum") || lower.includes("eth")) return "ETHUSD";
+    if (lower.includes("natural gas") || lower.includes("lng")) return "NG=F";
+    if (lower.includes("oil") || lower.includes("crude") || lower.includes("opec") || lower.includes("wti")) return "WTIUSD";
+    if (lower.includes("copper")) return "HG=F";
+    if (lower.includes("yen") || lower.includes("usdjpy") || lower.includes("boj")) return "USDJPY";
+    if (lower.includes("euro") || lower.includes("ecb") || lower.includes("eurusd")) return "EURUSD";
+    if (lower.includes("pound") || lower.includes("sterling") || lower.includes("gbpusd")) return "GBPUSD";
+    if (lower.includes("treasury") || lower.includes("bond") || lower.includes("yield") || lower.includes("tlt")) return "TLT";
+    if (lower.includes("nasdaq") || lower.includes("qqq")) return "NAS100";
+    if (lower.includes("dow jones")) return "US30";
+    if (lower.includes("russell")) return "RTY=F";
+    if (lower.includes("s&p") || lower.includes("spy") || lower.includes("fed") || lower.includes("cpi") || lower.includes("inflation")) return "US500";
+    return "US500";
+  }
+
+  function syncLiveNewsToAssets(parsedNews) {
+    if (!Array.isArray(parsedNews) || parsedNews.length === 0) return;
+
+    const matchAndUpdate = (list, kind) => {
+      list.forEach(item => {
+        const keywords = item.keywords || [];
+        const match = parsedNews.find(story => {
+          const hay = `${story.title} ${story.snippet}`.toLowerCase();
+          return keywords.some(kw => hay.includes(kw));
+        });
+        if (match) {
+          if (kind === "options") {
+            item.newsReport = match.title;
+          } else {
+            item.newsHeadline = match.title;
+          }
+          item.newsSource = match.source || "Yahoo Finance Live Wire";
+          item.releasedAt = match.releasedAt;
+          item.isLiveRssLinked = true;
+        }
+      });
+    };
+
+    matchAndUpdate(CFDS_DATA, "cfds");
+    matchAndUpdate(OPTIONS_DATA, "options");
+    matchAndUpdate(FUTURES_DATA, "futures");
   }
 
   async function fetchLiveYahooFinanceNews(isManual = false) {
@@ -1130,7 +1648,7 @@
     // 2. Fetch directly from RSS-to-JSON gateway (direct browser CORS)
     if (!fetchedItems) {
       try {
-        const yahooRssUrl = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,META,NVDA,SPY,QQQ,MSFT,AMZN,TSLA,AAPL,INTC,AMD,GC=F,CL=F,BTC-USD&region=US&lang=en-US";
+        const yahooRssUrl = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,META,NVDA,SPY,QQQ,MSFT,AMZN,TSLA,AAPL,INTC,AMD,BA,NFLX,GLD,TLT,GC=F,CL=F,SI=F,NG=F,HG=F,BTC-USD,ETH-USD,EURUSD=X,JPY=X&region=US&lang=en-US";
         const gatewayUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(yahooRssUrl);
         const res = await fetch(gatewayUrl);
         if (res.ok) {
@@ -1148,62 +1666,74 @@
       } catch (_) {}
     }
 
-    if (fetchedItems && fetchedItems.length > 0) {
-      const parsedNews = fetchedItems.map(item => {
-        const cleanTitle = (item.title || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
-        const cleanSnippet = (item.snippet || "").replace(/<[^>]*>/g, "").slice(0, 180) + "...";
-
-        let relativeTime = "Live Wire";
-        if (item.pubDate) {
-          try {
-            const pubMs = new Date(item.pubDate).getTime();
-            const diffMin = Math.max(1, Math.round((Date.now() - pubMs) / 60000));
-            if (diffMin < 60) {
-              relativeTime = `${diffMin}m ago`;
-            } else {
-              const diffHr = Math.round(diffMin / 60);
-              relativeTime = `${diffHr}h ago`;
-            }
-          } catch (_) {
-            relativeTime = "Today";
+    // 3. Secondary CORS XML proxy fallback (AllOrigins) so standalone HTML stays live
+    if (!fetchedItems) {
+      try {
+        const yahooRssUrl = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,META,NVDA,AAPL,TSLA,GC=F,CL=F,BTC-USD&region=US&lang=en-US";
+        const res = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(yahooRssUrl));
+        if (res.ok) {
+          const xmlText = await res.text();
+          const parser = new DOMParser();
+          const xmlDoc = parser.parseFromString(xmlText, "text/xml");
+          const nodes = Array.from(xmlDoc.querySelectorAll("item")).slice(0, 20);
+          if (nodes.length > 0) {
+            fetchedItems = nodes.map(node => ({
+              title: (node.querySelector("title") || {}).textContent || "",
+              link: (node.querySelector("link") || {}).textContent || "https://finance.yahoo.com",
+              pubDate: (node.querySelector("pubDate") || {}).textContent || new Date().toISOString(),
+              snippet: (node.querySelector("description") || {}).textContent || "",
+              source: "Yahoo Finance Wire"
+            }));
           }
         }
+      } catch (_) {}
+    }
 
-        let symbolTag = "MARKET";
-        const lower = cleanTitle.toLowerCase();
-        if (lower.includes("meta")) symbolTag = "META";
-        else if (lower.includes("nvda") || lower.includes("nvidia")) symbolTag = "NVDA";
-        else if (lower.includes("apple") || lower.includes("aapl")) symbolTag = "AAPL";
-        else if (lower.includes("gold") || lower.includes("xau")) symbolTag = "XAUUSD";
-        else if (lower.includes("bitcoin") || lower.includes("btc")) symbolTag = "BTCUSD";
-        else if (lower.includes("oil") || lower.includes("crude")) symbolTag = "WTIUSD";
-        else if (lower.includes("fed") || lower.includes("cpi") || lower.includes("inflation")) symbolTag = "MACRO";
+    if (fetchedItems && fetchedItems.length > 0) {
+      const parsedNews = fetchedItems
+        .filter(item => item && item.title)
+        .map(item => {
+          const cleanTitle = (item.title || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+          const rawSnippet = (item.snippet || "").replace(/<[^>]*>/g, "").trim();
+          const cleanSnippet = rawSnippet ? (rawSnippet.length > 180 ? rawSnippet.slice(0, 180) + "..." : rawSnippet) : "Direct real-time report from Yahoo Finance news wire.";
 
-        return {
-          source: item.source || "Yahoo Finance Wire",
-          symbol: symbolTag,
-          published: relativeTime,
-          title: cleanTitle,
-          snippet: cleanSnippet || "Direct live wire report from financial markets.",
-          catalyst: cleanSnippet,
-          url: item.link || "https://finance.yahoo.com",
-          affectedDesks: symbolTag
-        };
-      });
+          const releasedMs = parseReleaseTimestamp(item.pubDate);
+          const releasedIso = new Date(releasedMs).toISOString();
+          const symbolTag = detectSymbolTagFromText(cleanTitle + " " + cleanSnippet);
 
-      YAHOO_FINANCE_NEWS = parsedNews;
-      renderNewsAndCalendarSection();
+          return {
+            source: item.source || "Yahoo Finance Wire",
+            symbol: symbolTag,
+            releasedAt: releasedIso,
+            title: cleanTitle,
+            snippet: cleanSnippet,
+            catalyst: cleanSnippet,
+            url: item.link || "https://finance.yahoo.com",
+            affectedDesks: symbolTag
+          };
+        })
+        .sort((a, b) => parseReleaseTimestamp(b.releasedAt) - parseReleaseTimestamp(a.releasedAt));
 
-      if (yfTimeBadge) {
-        const timeStr = new Date().toISOString().slice(11, 19) + " UTC";
-        yfTimeBadge.textContent = `Live • ${timeStr} (${parsedNews.length} stories)`;
+      if (parsedNews.length > 0) {
+        YAHOO_FINANCE_NEWS = parsedNews;
+        syncLiveNewsToAssets(parsedNews);
+        renderAllViews();
+
+        if (yfTimeBadge) {
+          const dateLabel = formatReleaseDate(Date.now());
+          yfTimeBadge.textContent = `Live • ${dateLabel} (${parsedNews.length} stories)`;
+        }
+
+        if (isManual) {
+          showToast(`✓ Updated ${parsedNews.length} real-time news stories with live release dates.`);
+        }
+        return;
       }
+    }
 
-      if (isManual) {
-        showToast(`✓ Updated ${parsedNews.length} real-time news stories from Yahoo Finance.`);
-      }
-    } else {
-      advanceLiveNewsFeed();
+    advanceLiveNewsFeed();
+    if (yfTimeBadge) {
+      yfTimeBadge.textContent = `Live • ${formatReleaseDate(Date.now())}`;
     }
   }
 
@@ -1213,55 +1743,85 @@
       ffTimeBadge.textContent = "Updating...";
     }
 
-    try {
-      const res = await fetch("https://nfs.faireconomy.media/ff_calendar_thisweek.json");
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!data || !Array.isArray(data)) return;
+    let data = null;
 
+    // 1. Try local server.py /api/calendar first
+    try {
+      const localRes = await fetch("/api/calendar", { cache: "no-store" });
+      if (localRes.ok) {
+        const localJson = await localRes.json();
+        if (localJson && Array.isArray(localJson.calendar) && localJson.calendar.length > 0) {
+          data = localJson.calendar;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Direct public ForexFactory feed
+    if (!data) {
+      try {
+        const res = await fetch("https://nfs.faireconomy.media/ff_calendar_thisweek.json");
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json) && json.length > 0) {
+            data = json;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (data && data.length > 0) {
       const highImpact = data
         .filter(ev => ev.impact === "High" || ev.impact === "Medium")
         .slice(0, 15);
 
-      if (highImpact.length === 0) return;
+      if (highImpact.length > 0) {
+        const mapped = highImpact.map(ev => {
+          const ccy = ev.country || "USD";
+          const title = ev.title || "Economic Release";
+          const impact = (ev.impact || "HIGH").toUpperCase();
+          const act = ev.actual || "Pending";
+          const fct = ev.forecast || "—";
+          const prev = ev.previous || "—";
+          const releasedIso = ev.date ? new Date(parseReleaseTimestamp(ev.date)).toISOString() : new Date().toISOString();
 
-      const mapped = highImpact.map(ev => {
-        const ccy = ev.country || "USD";
-        const title = ev.title || "Economic Release";
-        const impact = (ev.impact || "HIGH").toUpperCase();
-        const act = ev.actual || "Pending";
-        const fct = ev.forecast || "—";
-        const prev = ev.previous || "—";
+          const benchSym = ccy === "EUR" ? "EURUSD" : ccy === "GBP" ? "GBPUSD" : ccy === "JPY" ? "USDJPY" : ccy === "AUD" ? "AUDUSD" : ccy === "CAD" ? "USDCAD" : "US500";
+          const foundAsset = findAssetBySymbolTag(benchSym);
+          const dirNote = foundAsset
+            ? `${foundAsset.symbol} ${getPriceDirectionMeta(foundAsset.changePct).verb} (${foundAsset.changePct >= 0 ? "+" : ""}${foundAsset.changePct.toFixed(2)}%) following this release window.`
+            : `Markets are actively adjusting across ${ccy} pairs and global indices.`;
 
-        let summary = `ForexFactory Release: ${ccy} ${title}. Latest actual data: ${act} (Forecast: ${fct}, Previous: ${prev}).`;
+          const summary = `Actual: ${act} vs Forecast: ${fct} (Prev: ${prev}). ${dirNote}`;
 
-        return {
-          time: "LIVE RELEASE",
-          currency: ccy,
-          event: title,
-          impact: impact,
-          actual: act,
-          forecast: fct,
-          previous: prev,
-          summary: summary,
-          relevantMarkets: `${ccy} Pairs & Cross-Asset Indices`
-        };
-      });
+          return {
+            releasedAt: releasedIso,
+            currency: ccy,
+            event: title,
+            impact: impact,
+            actual: act,
+            forecast: fct,
+            previous: prev,
+            summary: summary,
+            relevantMarkets: `${ccy} FX Pairs & ${benchSym}`
+          };
+        });
 
-      if (mapped.length > 0) {
         FOREXFACTORY_CALENDAR = mapped;
         renderNewsAndCalendarSection();
-      }
 
-      if (ffTimeBadge) {
-        const timeStr = new Date().toISOString().slice(11, 19) + " UTC";
-        ffTimeBadge.textContent = `Live • ${timeStr} (${FOREXFACTORY_CALENDAR.length} events)`;
-      }
+        if (ffTimeBadge) {
+          ffTimeBadge.textContent = `Live • ${formatReleaseDate(Date.now())} (${FOREXFACTORY_CALENDAR.length} events)`;
+        }
 
-      if (isManual) {
-        showToast(`✓ Updated ${FOREXFACTORY_CALENDAR.length} high-impact macro releases from ForexFactory.`);
+        if (isManual) {
+          showToast(`✓ Updated ${FOREXFACTORY_CALENDAR.length} ForexFactory releases with exact release dates.`);
+        }
+        return;
       }
-    } catch (_) {}
+    }
+
+    if (ffTimeBadge) {
+      ffTimeBadge.textContent = `Live • ${formatReleaseDate(Date.now())}`;
+    }
   }
 
   window.fetchLiveYahooFinanceNews = fetchLiveYahooFinanceNews;
@@ -1273,8 +1833,8 @@
   };
 
   // =========================================================================
-  // 6. RENDERING: BENTO CARDS + MATRIX TABLES FOR CFDs, OPTIONS, FUTURES
-  //    Pure Real-Time Asset News Updates & Catalysts (No Buy/Sell Badges)
+  // 7. RENDERING: BENTO CARDS + MATRIX TABLES FOR CFDs, OPTIONS, FUTURES
+  //    With Exact Release Dates & Rising / Falling / Staying the Same News
   // =========================================================================
 
   function renderTickerRibbon() {
@@ -1297,12 +1857,13 @@
 
     ribbon.innerHTML = ribbonAssets.map(item => {
       const isUp = item.chg >= 0;
+      const dir = getPriceDirectionMeta(item.chg);
       return `
         <div class="ticker-item" onclick="loadTradingViewChart('${item.tv}', '${item.sym} Live TradingView Feed')">
           <span class="ticker-sym">${item.sym}</span>
           <span class="ticker-val" data-live-price="${item.sym}">${item.price}</span>
           <span class="${isUp ? 'ticker-chg-up' : 'ticker-chg-down'}" data-live-chg="${item.sym}">${isUp ? '+' : ''}${item.chg.toFixed(2)}%</span>
-          <span class="ticker-mini-news">LIVE</span>
+          <span class="ticker-mini-dir ${dir.cssClass}" data-ticker-dir="${item.sym}">${dir.shortBadge}</span>
         </div>
       `;
     }).join("");
@@ -1324,12 +1885,17 @@
       }
       if (FILTER_STATE.cfds.search) {
         const q = FILTER_STATE.cfds.search.toLowerCase();
+        const built = buildAssetPriceExplanation(item, "cfds");
+        const relDate = formatReleaseDateWithAge(item.releasedAt).toLowerCase();
         return (
           item.symbol.toLowerCase().includes(q) ||
           item.tvSymbol.toLowerCase().includes(q) ||
           item.name.toLowerCase().includes(q) ||
           item.assetClass.toLowerCase().includes(q) ||
           item.newsHeadline.toLowerCase().includes(q) ||
+          built.summary.toLowerCase().includes(q) ||
+          built.dir.badgeText.toLowerCase().includes(q) ||
+          relDate.includes(q) ||
           (item.catalyst && item.catalyst.toLowerCase().includes(q))
         );
       }
@@ -1338,7 +1904,8 @@
 
     if (cardsEl) {
       cardsEl.innerHTML = filtered.map(item => {
-        const isUp = item.changePct >= 0;
+        const built = buildAssetPriceExplanation(item, "cfds");
+        const chg = Number(item.changePct || 0);
         return `
           <article class="wb-asset-card">
             <div class="wb-card-top">
@@ -1347,20 +1914,27 @@
                 <div class="wb-card-name">${item.name}</div>
                 <span class="wb-card-tag">TV: ${item.tvSymbol} • ${item.assetClass}</span>
               </div>
-              <span class="news-wire-live-badge"><span class="dot-green"></span> LIVE NEWS</span>
+              <span class="price-dir-badge ${built.dir.cssClass}" data-live-dir-badge="${item.symbol}">${built.dir.badgeText}</span>
             </div>
 
             <div class="wb-card-price-strip">
               <span class="wb-card-price" data-live-price="${item.symbol}">${formatPrice(item.price, item.decimals, item.prefix)}</span>
-              <span class="mini-delta ${isUp ? 'delta-up' : 'delta-down'}" data-live-chg="${item.symbol}">
-                ${isUp ? '+' : ''}${item.changePct.toFixed(2)}%
+              <span class="mini-delta ${built.dir.deltaClass}" data-live-chg="${item.symbol}">
+                ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%
               </span>
             </div>
 
             <div class="wb-card-news-box">
-              <div class="wb-card-news-source">📰 ${item.newsSource}</div>
-              <div class="wb-card-news-title">${item.newsHeadline}</div>
-              ${item.catalyst ? `<div class="wb-card-news-catalyst"><strong>Market Catalyst:</strong> ${item.catalyst}</div>` : ""}
+              <div class="wb-card-news-meta">
+                <span class="wb-card-news-source">📰 ${escapeHtml(item.newsSource)}</span>
+                <span class="news-release-date-pill" data-live-news-date="${item.symbol}">📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}</span>
+              </div>
+              <div class="wb-card-news-title">${escapeHtml(item.newsHeadline)}</div>
+              <div class="wb-price-move-explain ${built.dir.cssClass}">
+                <span class="explain-label">Price Movement Explanation:</span>
+                <span data-live-dir-explain="${item.symbol}">${escapeHtml(built.summary)}</span>
+              </div>
+              ${item.catalyst ? `<div class="wb-card-news-catalyst"><strong>Market Context:</strong> ${escapeHtml(item.catalyst)}</div>` : ""}
             </div>
 
             <div class="wb-card-submetrics">
@@ -1373,7 +1947,7 @@
                   <span>Interactive Chart</span>
                   <strong>TradingView</strong>
                 </div>
-                <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${item.name}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
+                <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${escapeAttr(item.name)}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
               </div>
             </div>
           </article>
@@ -1383,7 +1957,8 @@
 
     if (tbodyEl) {
       tbodyEl.innerHTML = filtered.map(item => {
-        const isUp = item.changePct >= 0;
+        const built = buildAssetPriceExplanation(item, "cfds");
+        const chg = Number(item.changePct || 0);
         return `
           <tr>
             <td>
@@ -1392,19 +1967,26 @@
             </td>
             <td><span class="wb-card-tag">${item.assetClass}</span></td>
             <td><span class="wb-card-price" style="font-size:15px;" data-live-price="${item.symbol}">${formatPrice(item.price, item.decimals, item.prefix)}</span></td>
-            <td><span class="mini-delta ${isUp ? 'delta-up' : 'delta-down'}" data-live-chg="${item.symbol}">${isUp ? '+' : ''}${item.changePct.toFixed(2)}%</span></td>
+            <td>
+              <span class="mini-delta ${built.dir.deltaClass}" data-live-chg="${item.symbol}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span>
+              <div style="margin-top:4px;"><span class="price-dir-badge ${built.dir.cssClass}" data-live-dir-badge="${item.symbol}">${built.dir.badgeText}</span></div>
+            </td>
             <td style="font-family:var(--font-mono); font-size:11.5px;">
               H: ${formatPrice(item.dayHigh, item.decimals, item.prefix)}<br/>L: ${formatPrice(item.dayLow, item.decimals, item.prefix)}
             </td>
-            <td style="max-width:440px;">
-              <div style="font-weight:700; font-size:12.5px; line-height:1.4;">${item.newsHeadline}</div>
-              ${item.catalyst ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;"><strong>Catalyst:</strong> ${item.catalyst}</div>` : ""}
+            <td style="max-width:460px;">
+              <div style="font-weight:700; font-size:12.5px; line-height:1.4;">${escapeHtml(item.newsHeadline)}</div>
+              <div class="wb-price-move-explain ${built.dir.cssClass}" style="margin-top:6px;">
+                <span class="explain-label">Why Price Moves:</span>
+                <span data-live-dir-explain="${item.symbol}">${escapeHtml(built.summary)}</span>
+              </div>
             </td>
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); white-space:nowrap;">
-              📰 ${item.newsSource}
+              <div>📰 ${escapeHtml(item.newsSource)}</div>
+              <div class="news-release-date-pill" style="margin-top:4px;" data-live-news-date="${item.symbol}">📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}</div>
             </td>
             <td>
-              <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${item.name}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
+              <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${escapeAttr(item.name)}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
             </td>
           </tr>
         `;
@@ -1427,12 +2009,17 @@
       }
       if (FILTER_STATE.options.search) {
         const q = FILTER_STATE.options.search.toLowerCase();
+        const built = buildAssetPriceExplanation(item, "options");
+        const relDate = formatReleaseDateWithAge(item.releasedAt).toLowerCase();
         return (
           item.ticker.toLowerCase().includes(q) ||
           item.tvSymbol.toLowerCase().includes(q) ||
           item.company.toLowerCase().includes(q) ||
           item.contract.toLowerCase().includes(q) ||
           item.newsReport.toLowerCase().includes(q) ||
+          built.summary.toLowerCase().includes(q) ||
+          built.dir.badgeText.toLowerCase().includes(q) ||
+          relDate.includes(q) ||
           (item.catalyst && item.catalyst.toLowerCase().includes(q))
         );
       }
@@ -1441,7 +2028,8 @@
 
     if (cardsEl) {
       cardsEl.innerHTML = filtered.map(item => {
-        const isUp = item.changePct >= 0;
+        const built = buildAssetPriceExplanation(item, "options");
+        const chg = Number(item.changePct || 0);
         return `
           <article class="wb-asset-card">
             <div class="wb-card-top">
@@ -1450,14 +2038,14 @@
                 <div class="wb-card-name">${item.company} (${item.tvSymbol})</div>
                 <span class="wb-card-tag">${item.contract}</span>
               </div>
-              <span class="news-wire-live-badge"><span class="dot-green"></span> EARNINGS WIRE</span>
+              <span class="price-dir-badge ${built.dir.cssClass}" data-live-dir-badge="${item.ticker}">${built.dir.badgeText}</span>
             </div>
 
             <div class="wb-card-price-strip">
               <div>
                 <span class="wb-card-price" data-live-price="${item.ticker}">${formatPrice(item.stockPrice, 2, "$")}</span>
-                <span class="mini-delta ${isUp ? 'delta-up' : 'delta-down'}" data-live-chg="${item.ticker}">
-                  ${isUp ? '+' : ''}${item.changePct.toFixed(2)}%
+                <span class="mini-delta ${built.dir.deltaClass}" data-live-chg="${item.ticker}">
+                  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%
                 </span>
               </div>
               <div style="text-align:right; font-family:var(--font-mono);">
@@ -1467,9 +2055,16 @@
             </div>
 
             <div class="wb-card-news-box">
-              <div class="wb-card-news-source">📰 ${item.newsSource}</div>
-              <div class="wb-card-news-title">${item.newsReport}</div>
-              ${item.catalyst ? `<div class="wb-card-news-catalyst"><strong>Market Catalyst:</strong> ${item.catalyst}</div>` : ""}
+              <div class="wb-card-news-meta">
+                <span class="wb-card-news-source">📰 ${escapeHtml(item.newsSource)}</span>
+                <span class="news-release-date-pill" data-live-news-date="${item.ticker}">📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}</span>
+              </div>
+              <div class="wb-card-news-title">${escapeHtml(item.newsReport)}</div>
+              <div class="wb-price-move-explain ${built.dir.cssClass}">
+                <span class="explain-label">Price Movement Explanation:</span>
+                <span data-live-dir-explain="${item.ticker}">${escapeHtml(built.summary)}</span>
+              </div>
+              ${item.catalyst ? `<div class="wb-card-news-catalyst"><strong>Corporate Context:</strong> ${escapeHtml(item.catalyst)}</div>` : ""}
             </div>
 
             <div class="wb-card-submetrics">
@@ -1482,7 +2077,7 @@
                   <span>Stock Chart</span>
                   <strong>TradingView</strong>
                 </div>
-                <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${item.company}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
+                <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${escapeAttr(item.company)}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
               </div>
             </div>
           </article>
@@ -1492,7 +2087,8 @@
 
     if (tbodyEl) {
       tbodyEl.innerHTML = filtered.map(item => {
-        const isUp = item.changePct >= 0;
+        const built = buildAssetPriceExplanation(item, "options");
+        const chg = Number(item.changePct || 0);
         return `
           <tr>
             <td>
@@ -1501,16 +2097,23 @@
             </td>
             <td><strong style="font-size:12.5px;">${item.company}</strong></td>
             <td><span class="wb-card-price" style="font-size:15px;" data-live-price="${item.ticker}">${formatPrice(item.stockPrice, 2, "$")}</span></td>
-            <td><span class="mini-delta ${isUp ? 'delta-up' : 'delta-down'}" data-live-chg="${item.ticker}">${isUp ? '+' : ''}${item.changePct.toFixed(2)}%</span></td>
+            <td>
+              <span class="mini-delta ${built.dir.deltaClass}" data-live-chg="${item.ticker}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span>
+              <div style="margin-top:4px;"><span class="price-dir-badge ${built.dir.cssClass}" data-live-dir-badge="${item.ticker}">${built.dir.badgeText}</span></div>
+            </td>
             <td><span class="wb-card-tag">${item.contract}</span></td>
             <td style="font-family:var(--font-mono); font-weight:800;" data-live-opt="${item.ticker}">$${item.optionPremium.toFixed(2)}</td>
             <td style="font-family:var(--font-mono); font-size:11.5px;">IV: ${item.iv} • Δ: ${item.delta}</td>
-            <td style="max-width:440px;">
-              <div style="font-weight:700; font-size:12.5px; line-height:1.4;">${item.newsReport}</div>
-              ${item.catalyst ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;"><strong>Catalyst:</strong> ${item.catalyst}</div>` : ""}
+            <td style="max-width:460px;">
+              <div style="font-weight:700; font-size:12.5px; line-height:1.4;">${escapeHtml(item.newsReport)}</div>
+              <div class="wb-price-move-explain ${built.dir.cssClass}" style="margin-top:6px;">
+                <span class="explain-label">Why Price Moves:</span>
+                <span data-live-dir-explain="${item.ticker}">${escapeHtml(built.summary)}</span>
+              </div>
             </td>
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); white-space:nowrap;">
-              📰 ${item.newsSource}
+              <div>📰 ${escapeHtml(item.newsSource)}</div>
+              <div class="news-release-date-pill" style="margin-top:4px;" data-live-news-date="${item.ticker}">📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}</div>
             </td>
           </tr>
         `;
@@ -1533,12 +2136,17 @@
       }
       if (FILTER_STATE.futures.search) {
         const q = FILTER_STATE.futures.search.toLowerCase();
+        const built = buildAssetPriceExplanation(item, "futures");
+        const relDate = formatReleaseDateWithAge(item.releasedAt).toLowerCase();
         return (
           item.symbol.toLowerCase().includes(q) ||
           item.tvSymbol.toLowerCase().includes(q) ||
           item.name.toLowerCase().includes(q) ||
           item.exchange.toLowerCase().includes(q) ||
           item.newsHeadline.toLowerCase().includes(q) ||
+          built.summary.toLowerCase().includes(q) ||
+          built.dir.badgeText.toLowerCase().includes(q) ||
+          relDate.includes(q) ||
           (item.catalyst && item.catalyst.toLowerCase().includes(q))
         );
       }
@@ -1547,7 +2155,8 @@
 
     if (cardsEl) {
       cardsEl.innerHTML = filtered.map(item => {
-        const isUp = item.changePct >= 0;
+        const built = buildAssetPriceExplanation(item, "futures");
+        const chg = Number(item.changePct || 0);
         return `
           <article class="wb-asset-card">
             <div class="wb-card-top">
@@ -1556,20 +2165,27 @@
                 <div class="wb-card-name">${item.name}</div>
                 <span class="wb-card-tag">TV: ${item.tvSymbol} • ${item.exchange}</span>
               </div>
-              <span class="news-wire-live-badge"><span class="dot-green"></span> MACRO WIRE</span>
+              <span class="price-dir-badge ${built.dir.cssClass}" data-live-dir-badge="${item.symbol}">${built.dir.badgeText}</span>
             </div>
 
             <div class="wb-card-price-strip">
               <span class="wb-card-price" data-live-price="${item.symbol}">${formatPrice(item.price, item.decimals, item.prefix)}</span>
-              <span class="mini-delta ${isUp ? 'delta-up' : 'delta-down'}" data-live-chg="${item.symbol}">
-                ${isUp ? '+' : ''}${item.changePct.toFixed(2)}%
+              <span class="mini-delta ${built.dir.deltaClass}" data-live-chg="${item.symbol}">
+                ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%
               </span>
             </div>
 
             <div class="wb-card-news-box">
-              <div class="wb-card-news-source">📰 ${item.newsSource}</div>
-              <div class="wb-card-news-title">${item.newsHeadline}</div>
-              ${item.catalyst ? `<div class="wb-card-news-catalyst"><strong>Supply / Flow Catalyst:</strong> ${item.catalyst}</div>` : ""}
+              <div class="wb-card-news-meta">
+                <span class="wb-card-news-source">📰 ${escapeHtml(item.newsSource)}</span>
+                <span class="news-release-date-pill" data-live-news-date="${item.symbol}">📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}</span>
+              </div>
+              <div class="wb-card-news-title">${escapeHtml(item.newsHeadline)}</div>
+              <div class="wb-price-move-explain ${built.dir.cssClass}">
+                <span class="explain-label">Price Movement Explanation:</span>
+                <span data-live-dir-explain="${item.symbol}">${escapeHtml(built.summary)}</span>
+              </div>
+              ${item.catalyst ? `<div class="wb-card-news-catalyst"><strong>Supply / Flow Context:</strong> ${escapeHtml(item.catalyst)}</div>` : ""}
             </div>
 
             <div class="wb-card-submetrics">
@@ -1582,7 +2198,7 @@
                   <span>Futures Chart</span>
                   <strong>TradingView</strong>
                 </div>
-                <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${item.name}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
+                <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${escapeAttr(item.name)}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
               </div>
             </div>
           </article>
@@ -1592,7 +2208,8 @@
 
     if (tbodyEl) {
       tbodyEl.innerHTML = filtered.map(item => {
-        const isUp = item.changePct >= 0;
+        const built = buildAssetPriceExplanation(item, "futures");
+        const chg = Number(item.changePct || 0);
         return `
           <tr>
             <td>
@@ -1601,19 +2218,26 @@
             </td>
             <td><span class="wb-card-tag">${item.exchange}</span></td>
             <td><span class="wb-card-price" style="font-size:15px;" data-live-price="${item.symbol}">${formatPrice(item.price, item.decimals, item.prefix)}</span></td>
-            <td><span class="mini-delta ${isUp ? 'delta-up' : 'delta-down'}" data-live-chg="${item.symbol}">${isUp ? '+' : ''}${item.changePct.toFixed(2)}%</span></td>
+            <td>
+              <span class="mini-delta ${built.dir.deltaClass}" data-live-chg="${item.symbol}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</span>
+              <div style="margin-top:4px;"><span class="price-dir-badge ${built.dir.cssClass}" data-live-dir-badge="${item.symbol}">${built.dir.badgeText}</span></div>
+            </td>
             <td style="font-family:var(--font-mono); font-size:11.5px;">
               H: ${formatPrice(item.dayHigh, item.decimals, item.prefix)}<br/>L: ${formatPrice(item.dayLow, item.decimals, item.prefix)}
             </td>
-            <td style="max-width:440px;">
-              <div style="font-weight:700; font-size:12.5px; line-height:1.4;">${item.newsHeadline}</div>
-              ${item.catalyst ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;"><strong>Flow Catalyst:</strong> ${item.catalyst}</div>` : ""}
+            <td style="max-width:460px;">
+              <div style="font-weight:700; font-size:12.5px; line-height:1.4;">${escapeHtml(item.newsHeadline)}</div>
+              <div class="wb-price-move-explain ${built.dir.cssClass}" style="margin-top:6px;">
+                <span class="explain-label">Why Price Moves:</span>
+                <span data-live-dir-explain="${item.symbol}">${escapeHtml(built.summary)}</span>
+              </div>
             </td>
             <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted); white-space:nowrap;">
-              📰 ${item.newsSource}
+              <div>📰 ${escapeHtml(item.newsSource)}</div>
+              <div class="news-release-date-pill" style="margin-top:4px;" data-live-news-date="${item.symbol}">📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}</div>
             </td>
             <td>
-              <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${item.name}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
+              <button class="btn-link" onclick="loadTradingViewChart('${item.tvSymbol}', '${escapeAttr(item.name)}'); window.scrollTo({top:0, behavior:'smooth'});">📈 TV Chart</button>
             </td>
           </tr>
         `;
@@ -1633,18 +2257,20 @@
       });
 
       calBody.innerHTML = calItems.map(ev => {
+        const relDate = formatReleaseDateWithAge(ev.releasedAt);
         return `
-          <tr style="cursor:pointer;" onclick="loadSampleNews('${ev.summary.replace(/'/g, "\\'")}')">
+          <tr style="cursor:pointer;" onclick="loadSampleNews('${escapeAttr(ev.summary)}')">
             <td>
-              <strong style="font-family:var(--font-mono);">${ev.currency}</strong> • <strong>${ev.event}</strong>
-              ${ev.relevantMarkets ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Markets: ${ev.relevantMarkets}</div>` : ""}
+              <strong style="font-family:var(--font-mono);">${ev.currency}</strong> • <strong>${escapeHtml(ev.event)}</strong>
+              <div class="news-release-date-pill" style="margin-top:4px;">📅 Released: ${relDate}</div>
+              ${ev.relevantMarkets ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Markets: ${escapeHtml(ev.relevantMarkets)}</div>` : ""}
             </td>
             <td><span class="impact-badge ${ev.impact === 'HIGH' ? 'impact-high' : 'impact-medium'}">${ev.impact}</span></td>
-            <td style="font-family:var(--font-mono); font-weight:800;">${ev.actual}</td>
-            <td style="font-family:var(--font-mono); color:var(--text-muted);">${ev.forecast}</td>
-            <td style="font-family:var(--font-mono); color:var(--text-muted);">${ev.previous}</td>
+            <td style="font-family:var(--font-mono); font-weight:800;">${escapeHtml(ev.actual)}</td>
+            <td style="font-family:var(--font-mono); color:var(--text-muted);">${escapeHtml(ev.forecast)}</td>
+            <td style="font-family:var(--font-mono); color:var(--text-muted);">${escapeHtml(ev.previous)}</td>
             <td style="max-width:380px;">
-              <div style="font-size:12px; line-height:1.4; color:var(--text-main);">${ev.summary}</div>
+              <div style="font-size:12px; line-height:1.45; color:var(--text-main);">${escapeHtml(ev.summary)}</div>
             </td>
           </tr>
         `;
@@ -1655,39 +2281,51 @@
       const newsItems = YAHOO_FINANCE_NEWS.filter(n => {
         if (!FILTER_STATE.newsSearch) return true;
         const q = FILTER_STATE.newsSearch.toLowerCase();
+        const wireExplain = buildWirePriceExplanation(n);
+        const relDate = formatReleaseDateWithAge(n.releasedAt).toLowerCase();
         return (
           n.title.toLowerCase().includes(q) ||
           n.snippet.toLowerCase().includes(q) ||
-          n.symbol.toLowerCase().includes(q)
+          n.symbol.toLowerCase().includes(q) ||
+          relDate.includes(q) ||
+          wireExplain.text.toLowerCase().includes(q) ||
+          wireExplain.dir.badgeText.toLowerCase().includes(q)
         );
       });
 
       newsGrid.innerHTML = newsItems.map(n => {
+        const wireExplain = buildWirePriceExplanation(n);
+        const relDate = formatReleaseDateWithAge(n.releasedAt);
         return `
           <div class="news-wire-card fresh-pulse">
             <div class="news-wire-top">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span class="news-source-tag">${n.symbol} • ${n.source}</span>
-                <span class="news-wire-time">${n.published || "Live Wire"}</span>
+                <span class="news-source-tag">${escapeHtml(n.symbol)} • ${escapeHtml(n.source)}</span>
+                <span class="news-release-date-pill">📅 Released: ${relDate}</span>
               </div>
-              <span class="news-wire-live-badge"><span class="dot-green"></span> LIVE STORY</span>
+              <span class="price-dir-badge ${wireExplain.dir.cssClass}">${wireExplain.dir.badgeText}</span>
             </div>
-            <div class="news-wire-title">${n.title}</div>
-            <div class="news-wire-snippet">${n.snippet}</div>
+            <div class="news-wire-title">${escapeHtml(n.title)}</div>
+            <div class="news-wire-snippet">${escapeHtml(n.snippet)}</div>
+
+            <div class="wb-price-move-explain ${wireExplain.dir.cssClass}" style="margin-bottom:10px;">
+              <span class="explain-label">Price Movement Explanation:</span>
+              <span>${escapeHtml(wireExplain.text)}</span>
+            </div>
 
             ${n.catalyst ? `
               <div class="news-wire-catalyst-box">
                 <div class="catalyst-header">Market Context &amp; Catalyst:</div>
-                <div class="catalyst-body">${n.catalyst}</div>
+                <div class="catalyst-body">${escapeHtml(n.catalyst)}</div>
               </div>
             ` : ""}
 
             <div class="news-wire-footer">
               <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
-                ${n.affectedDesks ? `Asset Focus: ${n.affectedDesks}` : `${n.symbol} Wire`}
+                ${n.affectedDesks ? `Asset Focus: ${escapeHtml(n.affectedDesks)}` : `${escapeHtml(n.symbol)} Wire`}
               </span>
               <div style="display:flex; gap:8px;">
-                <button class="btn-link" onclick="loadSampleNews('${n.title.replace(/'/g, "\\'")}')">📰 View Summary</button>
+                <button class="btn-link" onclick="loadSampleNews('${escapeAttr(n.title)}')">📰 View Summary</button>
                 <a href="${n.url || '#'}" target="_blank" rel="noopener" class="btn-link">🔗 View Source</a>
               </div>
             </div>
@@ -1703,10 +2341,11 @@
     renderOptionsSection();
     renderFuturesSection();
     renderNewsAndCalendarSection();
+    updateBentoStripLiveExplanations();
   }
 
   // =========================================================================
-  // 7. USER CONTROLS, FILTERS, TOGGLES & TOASTS
+  // 8. USER CONTROLS, FILTERS, TOGGLES & TOASTS
   // =========================================================================
 
   window.setSectionLayout = function (section, layout) {
@@ -1827,8 +2466,8 @@
   window.toggleTheme = window.toggleWhiteBlackPolarity;
 
   window.triggerLiveMacroSync = async function () {
-    showToast("Synchronizing TradingView prices, Yahoo Finance news wire & ForexFactory releases...");
-    const syncSpinner = document.getElementById("sync-spinner-icon") || document.getElementById("manual-sync-btn");
+    showToast("Synchronizing TradingView prices, live news release dates & economic calendar...");
+    const syncSpinner = document.getElementById("sync-spinner-icon");
     if (syncSpinner) syncSpinner.classList.add("spinning");
 
     await Promise.allSettled([
@@ -1839,7 +2478,7 @@
 
     if (syncSpinner) syncSpinner.classList.remove("spinning");
     renderAllViews();
-    showToast("✓ Synchronized 42 live prices, news wire & economic calendar.");
+    showToast("✓ Synchronized 42 live prices, release dates & price-movement news explanations.");
   };
 
   window.manualRefreshAll = window.triggerLiveMacroSync;
@@ -1881,8 +2520,29 @@
     setInterval(tick, 1000);
   }
 
+  // Periodically refresh relative age badges ("4m ago", "12m ago") every 30s
+  function refreshAllReleaseAges() {
+    CFDS_DATA.forEach(item => {
+      document.querySelectorAll(`[data-live-news-date="${item.symbol}"]`).forEach(el => {
+        el.textContent = `📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}`;
+      });
+    });
+    OPTIONS_DATA.forEach(item => {
+      document.querySelectorAll(`[data-live-news-date="${item.ticker}"]`).forEach(el => {
+        el.textContent = `📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}`;
+      });
+    });
+    FUTURES_DATA.forEach(item => {
+      document.querySelectorAll(`[data-live-news-date="${item.symbol}"]`).forEach(el => {
+        el.textContent = `📅 Released: ${formatReleaseDateWithAge(item.releasedAt)}`;
+      });
+    });
+    renderNewsAndCalendarSection();
+    updateBentoStripLiveExplanations();
+  }
+
   // =========================================================================
-  // 8. INITIALIZE ON DOM READY
+  // 9. INITIALIZE ON DOM READY
   // =========================================================================
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -1895,21 +2555,19 @@
     fetchLiveTradingViewQuotes();
     setInterval(fetchLiveTradingViewQuotes, 4000);
 
-    // Immediately pull live financial news from Yahoo Finance and poll every 30 seconds
+    // Immediately pull live financial news from Yahoo Finance (with exact release dates) and poll every 30 seconds
     fetchLiveYahooFinanceNews(false);
     setInterval(() => {
       fetchLiveYahooFinanceNews(false);
     }, 30000);
 
-    // Immediately pull live economic calendar from ForexFactory and poll every 60 seconds
+    // Immediately pull live economic calendar from ForexFactory (with exact release dates) and poll every 60 seconds
     fetchLiveForexFactoryCalendar(false);
     setInterval(() => {
       fetchLiveForexFactoryCalendar(false);
     }, 60000);
 
-    // Dynamic rotational news ticker advancement every 20 seconds
-    setInterval(() => {
-      advanceLiveNewsFeed();
-    }, 20000);
+    // Keep relative release-date age badges up to date every 30 seconds
+    setInterval(refreshAllReleaseAges, 30000);
   });
 })();

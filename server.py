@@ -81,7 +81,7 @@ def fetch_yahoo_news():
     if CACHE["news"]["data"] and (now - CACHE["news"]["time"]) < 50.0:
         return CACHE["news"]["data"]
 
-    url = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,META,NVDA,SPY,QQQ,MSFT,AMZN,TSLA,AAPL,INTC,AMD,GC=F,CL=F,BTC-USD&region=US&lang=en-US"
+    url = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=^GSPC,^IXIC,META,NVDA,SPY,QQQ,MSFT,AMZN,TSLA,AAPL,INTC,AMD,BA,NFLX,GLD,TLT,GC=F,CL=F,SI=F,NG=F,HG=F,BTC-USD,ETH-USD,EURUSD=X,JPY=X&region=US&lang=en-US"
     try:
         req = urllib.request.Request(
             url,
@@ -90,15 +90,16 @@ def fetch_yahoo_news():
         with urllib.request.urlopen(req, timeout=7) as resp:
             root = ET.fromstring(resp.read())
             items = []
-            for it in root.findall(".//item")[:20]:
+            for it in root.findall(".//item")[:30]:
                 t = it.find("title")
                 l = it.find("link")
                 p = it.find("pubDate")
                 d = it.find("description")
+                pub_raw = p.text if (p is not None and p.text) else datetime.utcnow().strftime("%a, %d %b %Y %H:%M:%S +0000")
                 items.append({
                     "title": t.text if t is not None else "",
                     "link": l.text if l is not None else "",
-                    "pubDate": p.text if p is not None else "",
+                    "pubDate": pub_raw,
                     "snippet": d.text if d is not None else "",
                     "source": "Yahoo Finance Wire"
                 })

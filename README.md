@@ -25,9 +25,9 @@
 - **📈 Futures Desk**: `ES1!` (E-Mini S&P 500), `NQ1!` (E-Mini Nasdaq-100), `GC1!` (COMEX Gold), `YM1!` (E-Mini Dow), `RTY1!` (E-Mini Russell 2000), `SI1!` (Silver), `CL1!` (WTI Crude Oil), `NG1!` (Natural Gas), `ZN1!` (10Y Note), `ZB1!` (30Y Bond), `6J1!` (Yen), `6E1!` (Euro FX), `BTC1!` (Bitcoin Futures), `HG1!` (Copper) — paired with supply, flow, and central bank catalysts.
 - **Sector & Category Filters**: Filter by Precious Metals, Crypto, FX Majors, Equity Indices, Energy, Mega-Cap Tech, Semiconductors, Macro ETFs, and Treasuries.
 
-### 5. Live News & Macro Regime Intelligence (ForexFactory & Yahoo Finance)
-- Pulls live macroeconomic data (**US CPI**, **Core CPI**, **Non-Farm Payrolls NFP**, **FOMC Rate Decisions**, **GDP**, **Core PCE**, **PMI**) direct from ForexFactory's public calendar wire (`nfs.faireconomy.media`) and Yahoo Finance.
-- Real-time news updates and market context provided for every asset without any prescriptive buy/sell recommendations.
+### 5. Live News Release Dates & Price Movement Explanations (ForexFactory & Yahoo Finance)
+- Every news story, economic release, and asset update displays its exact **release date & UTC timestamp** alongside relative age (synced live from Yahoo Finance RSS `pubDate` and ForexFactory `date` feeds).
+- Every asset card, matrix row, bento summary, and news wire story explicitly states and explains whether the asset is **▲ RISING IN PRICE**, **▼ FALLING IN PRICE**, or **◆ STAYING THE SAME** based on real-time TradingView price changes — with zero prescriptive buy/sell signals.
 
 ---
 
